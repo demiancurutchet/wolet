@@ -239,7 +239,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='1.4.0'; // 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='1.5.0'; // 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -550,6 +550,7 @@ function vFijos(){
   </section>
   ${notas.length?`<section class="notas"><div class="t">Notas para este mes</div>${notas.map(i=>`<button class="nota" data-gasto="${i.f.id}"><b>${esc(i.f.nombre)}:</b> ${esc(i.f.obs)}</button>`).join('')}</section>`:''}
   ${r.cards.length?`<section class="sec"><div class="sec-head"><h2>Tarjetas</h2></div><div class="list">${r.cards.map(filaCard).join('')}</div></section>`:''}
+  <button class="btn ghost" data-act="prompt-mp">Generar prompt para reservas MP</button>
   <section class="sec"><div class="sec-head"><h2>Gastos</h2><button class="btn small ghost" data-act="nuevo-fijo">+ Gasto</button></div>
     <div class="list">${r.items.length?r.items.map(fila).join(''):'<div class="empty">Cargá alquiler, expensas, servicios…</div>'}</div>
     <p class="hint" style="margin:0">Tocá el círculo cuando lo pagás. Tocá el gasto para cambiar el monto de este mes, poner la fecha de pago o dejarte una nota. El día 1 arranca el mes nuevo con los mismos montos, sin pagar.</p></section>
@@ -562,6 +563,7 @@ function sheetGasto(f){
     <div class="field"><label for="g-monto">Monto de ${mkMes(key)}</label><input class="inp big-in num" id="g-monto" inputmode="decimal" value="${monto||''}" placeholder="0"></div>
     <div class="field"><span class="flabel">Estado</span>${segBtns('gpag',[['0','Sin pagar'],['1','Pagado']],r.pag?'1':'0')}</div>
     <div class="field"><label for="g-fecha">Fecha de pago</label><div class="btn-row" style="flex-wrap:nowrap"><input class="inp" type="date" id="g-fecha" value="${r.fecha||''}" style="flex:1"><button class="btn ghost" id="g-hoy" type="button" style="flex:none">Hoy</button></div><span class="hint">Se pone sola cuando marcás el pago. Cambiala si pagaste otro día.</span></div>
+    <div class="field"><label for="g-res">Reserva de Mercado Pago</label><input class="inp" id="g-res" value="${esc(f.reserva||'')}" placeholder="${esc(reservaDe(f))}"><span class="hint">Los gastos con la misma reserva se suman juntos en el prompt. Vacío = "${esc(reservaDe(f))}".</span></div>
     <div class="field"><label for="g-obs">Nota</label><textarea class="inp" id="g-obs" rows="3" placeholder="Ej: reclamar el descuento que me prometieron">${esc(f.obs||'')}</textarea><span class="hint">La vas a ver arriba de todo, todos los meses, hasta que la borres.</span></div>
     <details class="more"><summary>Más opciones</summary><div class="stack" style="margin-top:10px">
       <div class="field"><label for="g-nombre">Nombre</label><input class="inp" id="g-nombre" value="${esc(f.nombre)}"></div>
@@ -578,12 +580,62 @@ function sheetGasto(f){
       const m=parseMonto(root.querySelector('#g-monto').value);const pag=segVal(root,'gpag')==='1';
       setReg(key,f.id,{monto:m,pag,fecha:pag?root.querySelector('#g-fecha').value:''});
       if(key>=mkNow())f.monto=m;
-      f.obs=root.querySelector('#g-obs').value.trim();
+      f.obs=root.querySelector('#g-obs').value.trim();f.reserva=root.querySelector('#g-res').value.trim();
       const nom=root.querySelector('#g-nombre').value.trim();if(nom)f.nombre=nom;
       f.moneda=segVal(root,'moneda');const med=segVal(root,'medio');if(med)f.medio=med;
       save();closeSheet();render();toast('Guardado');
     };
     const del=root.querySelector('#g-del');del.onclick=()=>{if(del.dataset.c){f.hastaMes=mkAdd(key,-1);if(f.desdeMes&&f.hastaMes<f.desdeMes)S.fijos=S.fijos.filter(x=>x!==f);save();closeSheet();render();toast(f.nombre+' ya no aparece desde '+mkMes(key))}else{del.dataset.c=1;del.textContent='Tocá para confirmar. Los meses anteriores no cambian.'}};
+  });
+}
+/* ---------- prompt para reservas de Mercado Pago ---------- */
+function reservaDe(f){
+  if(f.reserva)return f.reserva;
+  const n=normN(f.nombre);
+  if(/^(carne|verdura)/.test(n))return 'Carne y verdura';
+  if(/^(gas|agua|luz)$/.test(n))return 'Servicios';
+  if(/^(psico|terapia)/.test(n))return 'Terapia';
+  return f.nombre;
+}
+const ALIAS_MP={'Weed':['Wid','Weed'],'Terapia':['Psico','Psicóloga','Terapia'],'Servicios':['Gas, agua y luz','Servicios'],'Carne y verdura':['Carne','Verdulería'],'Supermercado':['Súper','Super'],'Fútbol':['Futbol'],'SUBE':['Transporte']};
+const fmtMP=n=>'$'+nf.format(Math.round(n));
+function lineasMP(key){
+  const r=resumenMes(key);const g=new Map();
+  r.items.filter(i=>!i.pag&&i.ars>0).forEach(i=>{const nom=reservaDe(i.f);const x=g.get(nom)||{reserva:nom,monto:0,de:[]};x.monto+=i.ars;x.de.push(i.f.nombre);g.set(nom,x)});
+  const out=[...g.values()].map(x=>({...x,tipo:'gasto',on:true}));
+  r.cards.filter(c=>!c.pag&&c.ars>0).forEach(c=>out.push({reserva:'Tarjeta '+c.t.nombre.replace(/\s*\d{4}$/,''),monto:c.ars,de:['Resumen de '+MESES_L[(c.k%12+12)%12]+(c.real?'':' (estimado)')],tipo:'tarjeta',on:true}));
+  return out;
+}
+function textoPromptMP(key,lineas,modo){
+  const on=lineas.filter(l=>l.on);const tot=on.reduce((a,l)=>a+l.monto,0);
+  const alias=on.map(l=>ALIAS_MP[l.reserva]?`"${l.reserva}" puede llamarse ${ALIAS_MP[l.reserva].filter(a=>a!==l.reserva).map(a=>'"'+a+'"').join(' o ')}`:null).filter(Boolean);
+  return `Quiero organizar mis reservas para los gastos de ${mkLabel(key).toLowerCase()}.
+
+Para cada línea de la lista:
+1. Buscá la reserva con ese nombre. Si no está, fijate si hay una con un nombre parecido o abreviado y usá esa${alias.length?' (por ejemplo: '+alias.join('; ')+')':''}.
+2. Si no hay ninguna parecida, creala con el nombre de la lista.
+3. ${modo==='completar'?'Mirá cuánto tiene ahora y sumá solo lo que falta para llegar al monto. Si ya tiene ese monto o más, no sumes nada.':'Sumá el monto indicado.'}
+
+${on.map(l=>modo==='completar'?`* Dejar la reserva "${l.reserva}" con ${fmtMP(l.monto)}`:`* Sumar ${fmtMP(l.monto)} a la reserva "${l.reserva}"`).join('\n')}
+
+Total: ${fmtMP(tot)}.
+Antes de mover plata, mostrame qué vas a hacer en cada reserva (cuál usás, cuál creás y cuánto sumás) y esperá a que te confirme.`;
+}
+function sheetPromptMP(){
+  const key=mesSel||mkNow();const lineas=lineasMP(key);let modo='sumar';
+  if(!lineas.length){toast('Ya pagaste todo '+mkMes(key)+': no hay nada para reservar');return}
+  openSheet('Prompt para reservas MP',`
+    <p class="muted" style="margin:0">Con lo que te falta pagar de <b>${mkLabel(key)}</b>. Tildá lo que querés reservar, copiá el texto y pegalo en el asistente de Mercado Pago.</p>
+    <div class="tbl-wrap"><div class="tbl-scroll"><table class="tbl"><thead><tr><th></th><th>Reserva</th><th class="r">Monto</th></tr></thead><tbody>
+      ${lineas.map((l,i)=>`<tr><td style="width:1%"><input type="checkbox" id="mp-${i}" data-i="${i}" ${l.on?'checked':''}></td><td class="name"><label for="mp-${i}">${esc(l.reserva)}</label>${l.de.length===1&&l.de[0]===l.reserva?'':`<div class="sub">${esc(l.de.join(', '))}</div>`}</td><td class="r num">${ars(l.monto)}</td></tr>`).join('')}
+    </tbody></table></div></div>
+    <div class="field"><span class="flabel">Si la reserva ya tiene plata</span>${segBtns('mpmodo',[['sumar','Sumar el monto igual'],['completar','Sumar solo lo que falta']],'sumar')}</div>
+    <div class="field"><label for="mp-txt">Prompt</label><textarea class="inp" id="mp-txt" rows="12" readonly style="font-size:14px;line-height:1.45"></textarea></div>
+    <button class="btn" id="mp-copy">Copiar prompt</button>`,root=>{
+    const ta=root.querySelector('#mp-txt');const upd=()=>{ta.value=textoPromptMP(key,lineas,modo)};
+    root.querySelectorAll('input[type=checkbox][data-i]').forEach(cb=>cb.onchange=()=>{lineas[cb.dataset.i].on=cb.checked;upd()});
+    wireSeg(root,()=>{modo=segVal(root,'mpmodo');upd()});upd();
+    root.querySelector('#mp-copy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Prompt copiado')).catch(()=>{ta.focus();ta.select();toast('Seleccioné el texto: copialo con Copiar')})};
   });
 }
 function sheetPagoTarjeta(kk){
@@ -798,6 +850,7 @@ function act(a,el){
   if(a==='nuevo-fijo')return sheetFijo();
   if(a==='nuevo-variable')return sheetFijo(null,'variable');
   if(a==='simular')return sheetSimular();
+  if(a==='prompt-mp')return sheetPromptMP();
   if(a==='subir-pdf')return elegirPdf();
   if(a==='salir'){window.cloudSignOut&&window.cloudSignOut();return}
   if(a==='exportar'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Respaldo copiado')).catch(()=>toast('No se pudo copiar'));return}
