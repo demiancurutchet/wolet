@@ -94,6 +94,9 @@ button{cursor:pointer}
 .gear svg{width:20px;height:20px}
 .top-r{display:flex;align-items:center;gap:10px}
 .rank{display:flex;flex-direction:column;gap:2px}
+.update-bar{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:60;display:flex;align-items:center;gap:12px;
+  background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:99px;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.update-bar .btn{background:var(--accent);color:var(--accent-ink);flex:none}
 .difbox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-bg)}
 .difbox .t{font-family:var(--f-display);font-weight:700;font-size:16px;color:var(--warn)}
 .difbox .tbl-wrap{background:var(--surface)}
@@ -239,7 +242,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='1.5.0'; // 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='1.5.1'; // 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -705,6 +708,7 @@ function vAjustes(){
     ${S.tarjetas.length>1?`<button class="btn small danger" style="align-self:flex-start" data-act="borrar-tarjeta" data-id="${t.id}">Quitar tarjeta</button>`:''}
   </div>`).join('')}</section>
   <p class="hint">La de débito no lleva resumen: elegila como medio de pago en los gastos fijos.</p>
+  <section class="card"><h2>App</h2><div class="hint" style="margin:0">Versión ${APP_VERSION}. Si la tenés instalada como app y no ves los cambios nuevos, tocá Recargar.</div><button class="btn ghost" id="a-reload">Recargar la app</button></section>
   <section class="card"><h2>Cuenta</h2>
     <div class="hint" style="margin:0">Entraste como <b>${esc(window.APP.email||'')}</b></div>
     <div class="btn-row"><button class="btn ghost" data-act="exportar">Copiar respaldo</button><label class="btn ghost" style="text-align:center;cursor:pointer">Importar respaldo<input type="file" accept=".json,application/json" id="imp" hidden></label></div>
@@ -837,6 +841,7 @@ function bind(){
   if(tab==='ajustes'){
     const n=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
     const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onchange=()=>{fn(el.value);save();render()}};
+    const rl=document.getElementById('a-reload');if(rl)rl.onclick=()=>location.reload();
     const imp=document.getElementById('imp');if(imp)imp.onchange=async()=>{const f=imp.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const st=d.json?JSON.parse(d.json):d;if(!st.tarjetas)throw 0;S=Object.assign(defaultState(),st);save();render();toast('Datos importados')}catch(e){toast('El archivo no es un respaldo válido')}};
     on('a-ingreso',v=>S.ingreso=n(v));on('a-meta',v=>{if(S.metaTipo==='pct'||!S.metaTipo)S.metaPct=Math.max(0,Math.min(90,n(v)));else S.metaMonto=n(v)});
     const mt=document.querySelector('[data-seg="metatipo"]');if(mt)wireSeg(mt.parentElement,()=>{S.metaTipo=segVal(mt.parentElement,'metatipo');save();render()});on('a-tc',v=>S.tc=n(v)||S.tc);on('a-del',v=>S.topeDelivery=n(v));
@@ -1186,6 +1191,18 @@ let tt=null;
 function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2400)}
 
 render();
+/* ---------- aviso de versión nueva (sirve también con la app instalada, que no tiene botón de recargar) ---------- */
+let avisoVersion=false;
+async function buscarVersion(){
+  if(avisoVersion||!navigator.onLine||location.protocol==='file:')return;
+  try{const html=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=html.match(/APP_VERSION='([\d.]+)'/);
+    if(m&&m[1]!==APP_VERSION){avisoVersion=true;const b=document.createElement('div');b.className='update-bar';b.setAttribute('role','status');
+      const t=document.createElement('span');t.textContent='Hay una versión nueva de Wolet (v'+m[1]+')';
+      const btn=document.createElement('button');btn.className='btn small';btn.textContent='Actualizar';btn.onclick=()=>location.reload();
+      b.append(t,btn);document.body.appendChild(b)}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')buscarVersion()});
+setInterval(buscarVersion,15*60*1000);setTimeout(buscarVersion,3000);
 })();
 </script>
 <script type="module">
