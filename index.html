@@ -247,7 +247,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='1.5.2'; // 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='1.5.3'; // 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -539,11 +539,11 @@ function fijosLine(){
 const fechaCorta=s=>s?fmtD(parseD(s)):'';
 function vFijos(){
   const key=mesSel||mkNow();const r=resumenMes(key);const pk=mkAdd(key,-1);const prev=(S.mes&&S.mes[pk])?resumenMes(pk):{total:0};
-  const notas=r.items.filter(i=>i.f.obs);
+  const notas=[...r.cards.filter(c=>c.t.obs).map(c=>({nombre:c.t.nombre,obs:c.t.obs,attr:`data-pagocard="${c.kk}"`})),...r.items.filter(i=>i.f.obs).map(i=>({nombre:i.f.nombre,obs:i.f.obs,attr:`data-gasto="${i.f.id}"`}))];
   const subs=S.fijos.filter(enTarjeta);
   const chk=(on,attr,label)=>`<button class="chk" ${attr} aria-pressed="${on}" aria-label="${on?'Marcar como no pagado':'Marcar como pagado'}: ${esc(label)}">${on?'✓':''}</button>`;
   const filaCard=c=>`<div class="row ${c.pag?'is-paid':''}">${chk(c.pag,`data-pagt="${c.kk}"`,c.t.nombre)}
-    <button class="rowbtn" data-pagocard="${c.kk}"><span class="main"><span class="name">${esc(c.t.nombre)}</span><span class="meta">Resumen de ${MESES[(c.k%12+12)%12]} · vence ${fmtD(c.vence)}${c.real?'':' · estimado'}${c.pag&&c.fecha?' · pagado el '+fechaCorta(c.fecha):''}</span></span>
+    <button class="rowbtn" data-pagocard="${c.kk}"><span class="main"><span class="name">${esc(c.t.nombre)}${c.t.obs?`<span class="nota-badge" title="Tiene una nota" aria-label="Tiene una nota"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 13 11.5H7l-3.2 2.4a.4.4 0 0 1-.6-.3v-2.1H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5Z" fill="currentColor"/></svg></span>`:''}</span><span class="meta">Resumen de ${MESES[(c.k%12+12)%12]} · vence ${fmtD(c.vence)}${c.real?'':' · estimado'}${c.pag&&c.fecha?' · pagado el '+fechaCorta(c.fecha):''}</span>${c.t.obs?`<span class="nota-prev">${esc(c.t.obs)}</span>`:''}</span>
     <span class="amt num">${ars(c.ars)}${c.usd?`<div class="meta" style="font-weight:600;color:var(--usd)">+ ${usd(c.usd)}</div>`:''}</span></button></div>`;
   const fila=i=>`<div class="row ${i.pag?'is-paid':''}">${chk(i.pag,`data-pag="${i.f.id}"`,i.f.nombre)}
     <button class="rowbtn" data-gasto="${i.f.id}"><span class="main"><span class="name">${esc(i.f.nombre)}${i.f.obs?`<span class="nota-badge" title="Tiene una nota" aria-label="Tiene una nota"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 13 11.5H7l-3.2 2.4a.4.4 0 0 1-.6-.3v-2.1H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5Z" fill="currentColor"/></svg></span>`:''}</span><span class="meta">${i.pag?(i.fecha?'Pagado el '+fechaCorta(i.fecha):'Pagado'):esc(tName(i.f.medio))}</span>${i.f.obs?`<span class="nota-prev">${esc(i.f.obs)}</span>`:''}</span>
@@ -556,7 +556,7 @@ function vFijos(){
     <div class="split"><div><span>Total del mes</span><strong class="num">${ars(r.total)}</strong></div><div><span>Pagado</span><strong class="num">${ars(r.pagado)}</strong></div><div><span>${mkLabel(mkAdd(key,-1))}</span><strong class="num">${prev.total?ars(prev.total):'—'}</strong></div></div>
     ${prev.total?`<div class="sub" style="color:var(--slab-muted);font-size:13px">${dif>0?'Gastás '+ars(dif)+' más que el mes anterior':dif<0?'Gastás '+ars(-dif)+' menos que el mes anterior':'Igual que el mes anterior'}</div>`:''}
   </section>
-  ${notas.length?`<section class="notas"><div class="t">Notas para este mes</div>${notas.map(i=>`<button class="nota" data-gasto="${i.f.id}"><b>${esc(i.f.nombre)}:</b> ${esc(i.f.obs)}</button>`).join('')}</section>`:''}
+  ${notas.length?`<section class="notas"><div class="t">Notas para este mes</div>${notas.map(n=>`<button class="nota" ${n.attr}><b>${esc(n.nombre)}:</b> ${esc(n.obs)}</button>`).join('')}</section>`:''}
   ${r.cards.length?`<section class="sec"><div class="sec-head"><h2>Tarjetas</h2></div><div class="list">${r.cards.map(filaCard).join('')}</div></section>`:''}
   <button class="btn ghost" data-act="prompt-mp">Generar prompt para reservas MP</button>
   <section class="sec"><div class="sec-head"><h2>Gastos</h2><button class="btn small ghost" data-act="nuevo-fijo">+ Gasto</button></div>
@@ -654,12 +654,15 @@ function sheetPagoTarjeta(kk){
       ${c.usd?`<div class="kv"><span>En dólares</span><b class="num">${usd(c.usd)}</b></div>`:''}
       ${c.real?'':'<div class="hint">Es un estimado con lo que tenés cargado. Subí el PDF del resumen para tener el monto exacto.</div>'}</div>
     <div class="field"><span class="flabel">Estado</span>${segBtns('gpag',[['0','Sin pagar'],['1','Pagado']],c.pag?'1':'0')}</div>
-    <div class="field"><label for="g-fecha">Fecha de pago <span class="muted" style="font-weight:400">(opcional)</span></label><div class="btn-row" style="flex-wrap:nowrap"><input class="inp" type="date" id="g-fecha" value="${c.fecha}" style="flex:1"><button class="btn ghost" id="g-hoy" type="button" style="flex:none">Hoy</button></div></div>
+    <div class="field"><label for="g-fecha">Fecha de pago</label><div class="btn-row" style="flex-wrap:nowrap"><input class="inp" type="date" id="g-fecha" value="${c.fecha}" style="flex:1"><button class="btn ghost" id="g-hoy" type="button" style="flex:none">Hoy</button></div></div>
+    <div class="field"><label for="g-obs">Nota</label><textarea class="inp" id="g-obs" rows="3" placeholder="Ej: reclamar el cargo de mantenimiento">${esc(c.t.obs||'')}</textarea><span class="hint">La vas a ver todos los meses en esta tarjeta, hasta que la borres.</span></div>
     <button class="btn" id="g-ok">Guardar</button>`,root=>{
     wireSeg(root);
+    root.querySelectorAll('[data-seg="gpag"] button').forEach(x=>x.addEventListener('click',()=>{const fe=root.querySelector('#g-fecha');if(x.dataset.v==='1'&&!fe.value)fe.value=iso(today());if(x.dataset.v==='0')fe.value=''}));
     root.querySelector('#g-hoy').onclick=()=>{root.querySelector('#g-fecha').value=iso(today());root.querySelectorAll('[data-seg="gpag"] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='1')))};
     root.querySelector('#g-ok').onclick=()=>{const pag=segVal(root,'gpag')==='1';S.pagFecha=S.pagFecha||{};
       if(pag){S.pagados[kk]=true;S.pagFecha[kk]=root.querySelector('#g-fecha').value}else{delete S.pagados[kk];delete S.pagFecha[kk]}
+      c.t.obs=root.querySelector('#g-obs').value.trim();
       save();closeSheet();render();toast('Guardado')};
   });
 }
