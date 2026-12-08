@@ -88,6 +88,7 @@ button{cursor:pointer}
 .alert .t{font-weight:600}
 .alert .d{font-size:13px;color:var(--muted)}
 .alert.ok{background:var(--ok-bg)}
+.alert.mail{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .alert .d b{color:var(--ink)}
 .linkbtn{background:none;border:0;padding:4px 0 0;color:var(--accent);font-weight:600;font-size:13px}
 .gear{background:var(--sunk);border:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
@@ -250,7 +251,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='1.6.0'; // 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='1.7.0'; // 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -282,8 +283,10 @@ window.APP={
   state:()=>JSON.stringify(S),
   setMode(m,email){window.APP.email=email||window.APP.email||'';if(m===mode)return;mode=m;document.querySelectorAll('.sync').forEach(e=>e.textContent=syncTxt())},
   render:()=>render(),
-  ready:()=>revisarSeed()
+  ready:()=>revisarSeed(),
+  buzon:items=>{buzon=items.sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));render()}
 };
+let buzon=[];
 
 /* ---------- fechas y resúmenes ---------- */
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
@@ -380,6 +383,7 @@ function vInicio(){
   const hayCompras=S.compras.length||S.fijos.length;
   return `${header('Próximo resumen')}
   ${ejemploBanner()}
+  ${buzonAvisos()}
   ${alertas()}
   <section class="slab" aria-label="Resumen en curso">
     <div class="eyebrow">Cierra el ${fmtD(cierre)} · vence el ${fmtD(vence)}</div>
@@ -844,6 +848,7 @@ function bind(){
   document.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{catSel=catSel===e.dataset.cat?null:e.dataset.cat;render()});
   const cp=document.querySelector('[data-seg="catper"]');if(cp)wireSeg(cp.parentElement,()=>{catK=Number(segVal(cp.parentElement,'catper'));catSel=null;render()});
   const cm=document.getElementById('cat-mes');if(cm)cm.onchange=()=>{catK=Number(cm.value);catSel=null;render()};
+  document.querySelectorAll('[data-buzon]').forEach(e=>e.onclick=()=>abrirBuzon(e.dataset.buzon));
   document.querySelectorAll('[data-pagt]').forEach(e=>e.onclick=()=>{const k=e.dataset.pagt;S.pagFecha=S.pagFecha||{};if(S.pagados[k]){delete S.pagados[k];delete S.pagFecha[k]}else{S.pagados[k]=true;S.pagFecha[k]=iso(today());toast('Pagado hoy, '+fmtD(today()))}save();render()});
   document.querySelectorAll('[data-gasto]').forEach(e=>e.onclick=()=>sheetGasto(S.fijos.find(f=>f.id===e.dataset.gasto)));
   document.querySelectorAll('[data-pagocard]').forEach(e=>e.onclick=()=>sheetPagoTarjeta(e.dataset.pagocard));
@@ -988,14 +993,19 @@ function sheetFijo(f,tipo0){
 }
 /* ---------- lectura del PDF del resumen ---------- */
 async function pdfLineas(pdfjs, data){
-  const doc=await pdfjs.getDocument({data}).promise;const out=[];
+  const doc=await pdfjs.getDocument({data}).promise;const out=[];out.meta=[];let cols=null;
   for(let p=1;p<=doc.numPages;p++){
     const page=await doc.getPage(p);const tc=await page.getTextContent();
     const rows=[];
     tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];
       let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,items:[]};rows.push(r)}r.items.push({x,s:it.str,w:it.width||0})});
     rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.items.sort((a,b)=>a.x-b.x);let s='',end=null;
-      r.items.forEach(i=>{if(end!=null&&i.x-end>3)s+='  ';else if(end!=null&&i.x-end>0.5)s+=' ';s+=i.s;end=i.x+i.w});out.push(s.replace(/\s+$/,''))});
+      r.items.forEach(i=>{if(end!=null&&i.x-end>3)s+='  ';else if(end!=null&&i.x-end>0.5)s+=' ';s+=i.s;end=i.x+i.w});
+      // posición de las columnas PESOS / DÓLARES, para saber en qué moneda está cada monto
+      const pe=r.items.find(i=>/^\s*PESOS\s*$/i.test(i.s)),us=r.items.find(i=>/^\s*D[ÓO]LARES\s*$/i.test(i.s));
+      if(pe&&us)cols={pes:pe.x+pe.w,usd:us.x+us.w};
+      const last=r.items[r.items.length-1];
+      out.push(s.replace(/\s+$/,''));out.meta.push({endX:last.x+last.w,cols})});
   }
   return out;
 }
@@ -1006,17 +1016,23 @@ function parseResumen(lines){
   const r={fechas:[],total:null,perc:0,consumos:[],marca:/master/i.test(txt)?'master':/visa/i.test(txt)?'visa':'',ult4:[...new Set([...txt.matchAll(/TARJETA\s+(\d{4})\b/gi)].map(x=>x[1]))]};
   const fre=/(\d{2})-([A-Za-zé]{3})-(\d{2})/g;let m;
   while((m=fre.exec(txt))&&r.fechas.length<6){const mm=MES_ES[m[2].toLowerCase()];if(mm)r.fechas.push(`20${m[3]}-${String(mm).padStart(2,'0')}-${m[1]}`)}
-  for(const l of lines){
+  lines.forEach((l,li)=>{
+    const meta=(lines.meta||[])[li];
     if(/TOTAL A PAGAR/i.test(l)&&!r.total){const n=l.match(/-?[\d.]+,\d{2}/g)||[];r.total={ars:n[0]?numAR(n[0]):0,usd:n[1]?numAR(n[1]):0}}
     if(/DB\.?\s*RG\s*5617/i.test(l)){const n=l.match(/-?[\d.]+,\d{2}/g)||[];if(n.length)r.perc+=numAR(n[n.length-1])}
-    const c=l.match(/^\s*(\d{2})-(\d{2})-(\d{2})\s+(?:[*A-Z]\s+)?(.+?)\s+(?:(\d{2})\/(\d{2})\s+)?(\d{5,7})\s+(-?[\d.]+,\d{2}-?)\s*$/);
+    // Visa: 04-05-26 · Mastercard: 14-Nov-26
+    let c=l.match(/^\s*(\d{2})-(\d{2})-(\d{2})\s+(?:[*A-Z]\s+)?(.+?)\s+(?:(\d{2})\/(\d{2})\s+)?(\d{5,7})\s+(-?[\d.]+,\d{2}-?)\s*$/);
+    if(!c){const c2=l.match(/^\s*(\d{2})-([A-Za-z]{3})-(\d{2})\s+(.+?)\s+(?:(?:C\.?\s*|CUOTA\s*)?(\d{2})\/(\d{2})\s+)?(\d{4,7})\s+(-?[\d.]+,\d{2}-?)\s*$/);
+      if(c2&&MES_ES[c2[2].toLowerCase()])c=[c2[0],c2[1],String(MES_ES[c2[2].toLowerCase()]).padStart(2,'0'),c2[3],c2[4],c2[5],c2[6],c2[7],c2[8]]}
     if(c){
       let desc=c[4].trim(),moneda='ARS';
       const u=desc.match(/USD\s*([\d.]+,\d{2})?\s*$/);
       if(u){moneda='USD';desc=desc.slice(0,u.index).trim()}
+      else if(meta&&meta.cols&&meta.endX>(meta.cols.pes+meta.cols.usd)/2)moneda='USD';
+      desc=desc.replace(/\s*\((?:USA|[A-Z]{3}),[^)]*\)\s*$/,'');
       r.consumos.push({fecha:`20${c[3]}-${c[2]}-${c[1]}`,descRaw:desc,cuotaN:c[5]?+c[5]:1,cuotaM:c[6]?+c[6]:1,comp:c[7],monto:numAR(c[8]),moneda});
     }
-  }
+  });
   return r;
 }
 function limpiarDesc(raw){
@@ -1099,7 +1115,24 @@ function planImport(r,t){
   iguales.forEach(x=>dup.push(x.m.desc));
   return {k,nuevas,dup,fijas,iguales,distintos,sinPdf};
 }
-function sheetImport(r){
+/* ---------- resúmenes que llegaron por mail ---------- */
+function buzonAvisos(){
+  return buzon.map(b=>`<div class="alert mail"><div><div class="t">Llegó tu resumen por mail</div><div class="d">${esc(b.asunto||b.nombre||'Resumen')}${b.fecha?' · '+fmtD(new Date(b.fecha)):''}</div></div><button class="btn small" data-buzon="${esc(b.id)}">Revisar</button></div>`).join('');
+}
+async function abrirBuzon(id){
+  const b=buzon.find(x=>x.id===id);if(!b)return;toast('Leyendo el resumen…');
+  try{
+    const bin=atob(b.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const lib=await cargarPdfjs();const r=parseResumen(await pdfLineas(lib,u8));
+    if(r.fechas.length<4||!r.total)throw new Error('No reconocí ese PDF como un resumen de tarjeta.');
+    // ¿ya estaba importado? (mismo cierre y mismo total)
+    const ci=parseD(r.fechas[2]);const k=keyOf(ci.getFullYear(),ci.getMonth());
+    const ya=S.tarjetas.find(t=>{const c=t.cerrados&&t.cerrados[k];return c&&Math.abs(c.ars-r.total.ars)<1&&Math.abs((c.usd||0)-(r.total.usd||0))<.01});
+    if(ya){window.cloudBuzonDel&&window.cloudBuzonDel(id);toast('Ese resumen de '+ya.nombre+' ya estaba importado');return}
+    sheetImport(r,{onDone:()=>{window.cloudBuzonDel&&window.cloudBuzonDel(id)}});
+  }catch(e){toast(e.message||'No se pudo leer el PDF')}
+}
+function sheetImport(r,opts){
   if(!S.tarjetas.length){toast('Agregá una tarjeta en Ajustes');return}
   const porNum=S.tarjetas.find(t=>r.ult4.some(n=>t.nombre.includes(n)));
   const porMarca=S.tarjetas.find(t=>r.marca&&new RegExp(r.marca,'i').test(t.nombre));
@@ -1171,6 +1204,7 @@ function sheetImport(r){
         pl.sinPdf.forEach(m=>{m.inicio=inicioDe(t,m)+1});
         S.compras.push(...pl.nuevas);save();closeSheet();tab='inicio';render();
         toast(`Resumen importado: ${pl.nuevas.length} compras nuevas`);
+        if(opts&&opts.onDone)opts.onDone();
       };
     };
     wireSeg(root,draw);draw();
@@ -1234,7 +1268,7 @@ setInterval(buscarVersion,15*60*1000);setTimeout(buscarVersion,3000);
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc,collection,deleteDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import {firebaseConfig} from '/config.js';
 
 const app=initializeApp(firebaseConfig);
@@ -1242,7 +1276,7 @@ const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache()});
 const login=document.getElementById('login'),shell=document.getElementById('shell'),msg=document.getElementById('login-msg');
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-let unsub=null,lastJson=null;
+let unsub=null,unsubB=null,lastJson=null;
 
 getRedirectResult(auth).catch(e=>msg.textContent='No se pudo entrar: '+e.code);
 document.getElementById('gbtn').onclick=async()=>{
@@ -1254,7 +1288,7 @@ document.getElementById('gbtn').onclick=async()=>{
 window.cloudSignOut=()=>signOut(auth);
 
 onAuthStateChanged(auth,user=>{
-  if(unsub){unsub();unsub=null}
+  if(unsub){unsub();unsub=null}if(unsubB){unsubB();unsubB=null}
   if(!user){window.cloudSave=null;shell.hidden=true;login.hidden=false;return}
   login.hidden=true;shell.hidden=false;
   const ref=doc(db,'users',user.uid);
@@ -1266,6 +1300,9 @@ onAuthStateChanged(auth,user=>{
     if(!json)window.APP.render();
     if(!snap.metadata.fromCache)window.APP.ready();
   },err=>{msg.textContent='Esta cuenta no tiene acceso.';signOut(auth)});
+  // resúmenes que llegan por mail (los deja el script de Gmail)
+  window.cloudBuzonDel=id=>deleteDoc(doc(db,'buzon',id));
+  unsubB=onSnapshot(collection(db,'buzon'),qs=>{window.APP.buzon(qs.docs.map(d=>({id:d.id,...d.data()})))},()=>{});
 });
 </script>
 </body>
