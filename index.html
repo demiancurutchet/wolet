@@ -251,7 +251,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='1.7.0'; // 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='1.7.1'; // 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -1231,14 +1231,12 @@ function sheetSimular(){
       const tp=tope();const cuotaArs=(mon==='USD'?m*S.tc:m)/n;
       const v=venceDe(t,abiertoDe(t));
       let verdict='';
-      if(tp!=null){const st=pico<=tp*0.9?'good':pico<=tp?'tight':'over';
-        verdict=`<div class="verdict ${st}">${st==='good'?'Entra sin problema: seguís cumpliendo la meta de ahorro.':st==='tight'?'Entra justo: quedás cerca del tope para tu meta.':`Te pasás del tope en ${ars(pico-tp)} el mes más cargado. Probá con más cuotas.`}</div>`}
-      out.innerHTML=`<div class="card result">
+      // sin semáforo de tope: solo se muestra cómo quedan los meses
+out.innerHTML=`<div class="card result">
         <div class="kv"><span>Cuota</span><b class="num">${n} × ${money(m/n,mon)}</b></div>
         <div class="kv"><span>Resumen que vence el ${fmtD(v)}</span><b class="num">${ars(base)} → ${ars(con)}</b></div>
         ${n>1?`<div class="kv"><span>Mes más cargado</span><b class="num">${ars(pico)}</b></div>`:''}
         ${verdict}
-        ${tp==null?'<div class="hint">Cargá tu sueldo en Ajustes y te digo si entra en tu meta de ahorro.</div>':''}
       </div>${chart(ex)}
       <div class="btn-row"><button class="btn" id="s-add">La compro: guardar</button></div>`;
       out.querySelector('#s-add').onclick=()=>{S.compras.push({id:uid(),desc:'',monto:m,moneda:mon,cuotas:n,fecha:iso(today()),tarjeta:tid});save();closeSheet();render();toast('Compra guardada. Tocala para ponerle nombre.')};
