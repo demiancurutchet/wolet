@@ -251,7 +251,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='1.7.1'; // 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='1.8.0'; // 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -335,8 +335,12 @@ function resumenTotal(offset,extra){
   return{ars,usd,est:aPesos(ars,usd),porT};
 }
 // meta: % del sueldo, monto fijo en pesos, o monto fijo en dólares (se compra al dólar oficial)
-function metaPesos(){if(S.metaTipo==='ARS')return S.metaMonto||0;if(S.metaTipo==='USD')return (S.metaMonto||0)*S.tc;return S.ingreso*S.metaPct/100}
-function metaTxt(){if(S.metaTipo==='ARS')return ars(S.metaMonto||0);if(S.metaTipo==='USD')return usd(S.metaMonto||0).replace(',00','');return S.metaPct+'%'}
+/* ingresos y metas extra de un mes puntual (aguinaldo, bono) */
+function extrasMes(key){key=key||mkNow();const l=(S.extras||[]).filter(x=>x.mes===key);return{items:l,ingreso:l.reduce((a,x)=>a+(x.ingreso||0),0),metaUsd:l.reduce((a,x)=>a+(x.metaUsd||0),0)}}
+function metaBase(){if(S.metaTipo==='ARS')return S.metaMonto||0;if(S.metaTipo==='USD')return (S.metaMonto||0)*S.tc;return S.ingreso*S.metaPct/100}
+function metaPesos(key){return metaBase()+extrasMes(key).metaUsd*S.tc}
+function metaTxt(key){const b=S.metaTipo==='ARS'?ars(S.metaMonto||0):S.metaTipo==='USD'?usd(S.metaMonto||0).replace(',00',''):S.metaPct+'%';const x=extrasMes(key).metaUsd;
+  if(!x)return b;if(S.metaTipo==='USD')return usd((S.metaMonto||0)+x).replace(',00','');return b+' + '+usd(x).replace(',00','')}
 function tope(){if(!S.ingreso)return null;return S.ingreso-fijosFuera()-metaPesos()}
 
 /* ---------- formato ---------- */
@@ -378,7 +382,7 @@ function vInicio(){
     const detalle=a.libre<=0?`Lo que tenés que pagar supera el sueldo por ${ars(-a.libre)}.`:mp<=0?'':llega?`Llegás a tu meta de ${metaTxt()} y te sobran ${ars(a.libre-mp)}.`:`Tu meta es ${metaTxt()}: este mes te faltan ${U?usd(Math.max(0,metaUsd-a.usdPosible)).replace(/,00$/,''):ars(mp-Math.max(0,a.libre))}.`;
     meter=`<div class="meter"><div class="meter-row"><span><b style="color:var(--slab-ink)">${titulo}</b></span><span class="num">${mp>0?Math.round(pct)+'% de tu meta':''}</span></div>
       <div class="meter-bar"><div class="meter-fill ${llega?'':'warn'}" style="width:${pct}%"></div></div>
-      <div class="meter-row"><span>${detalle} Sueldo ${ars(S.ingreso)} − gastos del mes ${ars(a.gastos)} − tarjetas ${ars(a.tarjPes)}${a.tarjUsd?' y '+usd(a.tarjUsd):''}${a.estim?' (estimado)':''}.</span></div></div>`;
+      <div class="meter-row"><span>${detalle} Sueldo ${ars(S.ingreso)}${a.extras.ingreso?` + ${a.extras.items.filter(x=>x.ingreso).map(x=>esc(x.nombre)).join(' y ')} ${ars(a.extras.ingreso)}`:''} − gastos del mes ${ars(a.gastos)} − tarjetas ${ars(a.tarjPes)}${a.tarjUsd?' y '+usd(a.tarjUsd):''}${a.estim?' (estimado)':''}.</span></div></div>`;
   }
   const hayCompras=S.compras.length||S.fijos.length;
   return `${header('Próximo resumen')}
@@ -434,6 +438,7 @@ function balance(){
   const msg=a.libre<=0?`Este mes lo que pagás supera el sueldo por ${ars(-a.libre)}. Mejor no comprar dólares.`:st==='good'?`Comprá ${usd(a.usdPosible).replace(/,00$/,'')}: llegás a tu meta de ${metaTxt()}.`:`Recomendado: comprá ${usd(a.usdPosible).replace(/,00$/,'')}. No llegás a tu meta de ${metaTxt()}, pero no dejás nada sin pagar.`;
   return `<section class="sec"><h2>Ahorro de ${MESES_L[today().getMonth()]}</h2><div class="card result">
     <div class="kv"><span>Sueldo</span><b class="num">${ars(S.ingreso)}</b></div>
+    ${a.extras.items.filter(x=>x.ingreso).map(x=>`<div class="kv"><span>${esc(x.nombre)}</span><b class="num">+ ${ars(x.ingreso)}</b></div>`).join('')}
     <div class="kv"><span>Gastos del mes</span><b class="num">− ${ars(a.gastos)}</b></div>
     ${a.cards.map(c=>`<div class="kv"><span>${esc(c.t.nombre)} <span class="muted">(vence ${fmtD(c.vence)}${c.real?'':', estimado'})</span></span><b class="num">− ${ars(c.ars)}${c.usd?' y '+usd(c.usd):''}</b></div>`).join('')}
     <div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><span>Te queda para ahorrar</span><b class="num">${ars(Math.max(0,a.libre))} ≈ ${usd(a.usdPosible).replace(/,00$/,'')}</b></div>
@@ -533,9 +538,10 @@ function ahorroMes(key){
   const gastos=r.items.reduce((a,i)=>a+i.ars,0);
   const tarjPes=r.cards.reduce((a,c)=>a+c.ars,0),tarjUsd=r.cards.reduce((a,c)=>a+c.usd,0);
   const estim=r.cards.some(c=>!c.real);
-  const libre=S.ingreso-gastos-tarjPes-tarjUsd*S.tc;
+  const ex=extrasMes(key);const ingreso=S.ingreso+ex.ingreso;
+  const libre=ingreso-gastos-tarjPes-tarjUsd*S.tc;
   const usdPosible=Math.max(0,Math.floor(libre/S.tc/10)*10);
-  return{key,gastos,tarjPes,tarjUsd,estim,libre,usdPosible,cards:r.cards};
+  return{key,gastos,tarjPes,tarjUsd,estim,libre,usdPosible,cards:r.cards,ingreso,extras:ex};
 }
 function fijosFuera(){const key=mkNow();return conceptos(key).reduce((a,f)=>a+arsMes(f,key),0)}
 function fijosLine(){
@@ -712,6 +718,9 @@ function vAjustes(){
     <p class="hint" style="margin:0">Con dólares no pagás el 30% de percepción: en pesos solo pagás los consumos en pesos. En pesos, cada dólar sale oficial + 30%.</p>
     <div class="field"><label for="a-del">Tope mensual de delivery (opcional)</label><input class="inp num" id="a-del" inputmode="numeric" value="${S.topeDelivery||''}" placeholder="Ej: 60000"></div>
   </section>
+  <section class="sec"><div class="sec-head"><h2>Ingresos y metas extra</h2><button class="btn small ghost" data-act="nuevo-extra">+ Agregar</button></div>
+    <div class="list">${(S.extras||[]).length?[...S.extras].sort((a,b)=>a.mes.localeCompare(b.mes)).map(x=>`<button class="row" data-extra="${x.id}"><span class="main"><span class="name">${esc(x.nombre)}</span><span class="meta">${mkLabel(x.mes)}${x.metaUsd?' · meta extra '+usd(x.metaUsd).replace(',00',''):''}</span></span><span class="amt num">${x.ingreso?'+ '+ars(x.ingreso):'—'}</span></button>`).join(''):`<div class="empty">Sumá el aguinaldo o un bono en el mes que lo cobrás, con una meta de ahorro extra para ese mes.<div class="btn-row" style="justify-content:center"><button class="btn small" data-act="extra-aguinaldo" data-m="6">Aguinaldo de junio</button><button class="btn small" data-act="extra-aguinaldo" data-m="12">Aguinaldo de diciembre</button></div></div>`}</div>
+  </section>
   <section class="sec"><div class="sec-head"><h2>Tarjetas de crédito</h2><button class="btn small ghost" data-act="nueva-tarjeta">+ Tarjeta</button></div>
   ${S.tarjetas.map(t=>`<div class="card" data-tarjeta="${t.id}">
     <div class="field"><label for="tn-${t.id}">Nombre</label><input class="inp" id="tn-${t.id}" data-tf="nombre" value="${esc(t.nombre)}"></div>
@@ -848,6 +857,7 @@ function bind(){
   document.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{catSel=catSel===e.dataset.cat?null:e.dataset.cat;render()});
   const cp=document.querySelector('[data-seg="catper"]');if(cp)wireSeg(cp.parentElement,()=>{catK=Number(segVal(cp.parentElement,'catper'));catSel=null;render()});
   const cm=document.getElementById('cat-mes');if(cm)cm.onchange=()=>{catK=Number(cm.value);catSel=null;render()};
+  document.querySelectorAll('[data-extra]').forEach(e=>e.onclick=()=>sheetExtra((S.extras||[]).find(x=>x.id===e.dataset.extra)));
   document.querySelectorAll('[data-buzon]').forEach(e=>e.onclick=()=>abrirBuzon(e.dataset.buzon));
   document.querySelectorAll('[data-pagt]').forEach(e=>e.onclick=()=>{const k=e.dataset.pagt;S.pagFecha=S.pagFecha||{};if(S.pagados[k]){delete S.pagados[k];delete S.pagFecha[k]}else{S.pagados[k]=true;S.pagFecha[k]=iso(today());toast('Pagado hoy, '+fmtD(today()))}save();render()});
   document.querySelectorAll('[data-gasto]').forEach(e=>e.onclick=()=>sheetGasto(S.fijos.find(f=>f.id===e.dataset.gasto)));
@@ -871,6 +881,8 @@ function act(a,el){
   if(a==='nuevo-fijo')return sheetFijo();
   if(a==='nuevo-variable')return sheetFijo(null,'variable');
   if(a==='simular')return sheetSimular();
+  if(a==='nuevo-extra')return sheetExtra();
+  if(a==='extra-aguinaldo'){const d=today();const m=Number(el.dataset.m);let y=d.getFullYear();if(mk(y,m-1)<mkNow())y++;return sheetExtra(null,{nombre:'Aguinaldo',mes:mk(y,m-1),ingreso:Math.round((S.ingreso||0)/2)})}
   if(a==='prompt-mp')return sheetPromptMP();
   if(a==='subir-pdf')return elegirPdf();
   if(a==='salir'){window.cloudSignOut&&window.cloudSignOut();return}
@@ -922,6 +934,23 @@ function marcarSuscripcion(c){
   if(!f){f={id:uid(),nombre:c.desc||'Suscripción',monto:Math.abs(c.monto),moneda:c.moneda,medio:t.id,tipo:'fijo',desde:inicioDe(t,c)+1,orden:S.fijos.length};S.fijos.push(f)}
   else{f.monto=Math.abs(c.monto);f.moneda=c.moneda}
   c.subId=f.id;
+}
+function sheetExtra(x,preset){
+  const nuevo=!x;x=x||Object.assign({nombre:'Aguinaldo',mes:mkNow(),ingreso:'',metaUsd:''},preset||{});
+  const meses=[];for(let i=-1;i<=13;i++)meses.push(mkAdd(mkNow(),i));if(!meses.includes(x.mes))meses.unshift(x.mes);
+  openSheet(nuevo?'Ingreso o meta extra':'Editar extra',`
+    <div class="field"><label for="x-nombre">Qué es</label><input class="inp" id="x-nombre" list="x-sug" value="${esc(x.nombre)}" placeholder="Aguinaldo, bono…"><datalist id="x-sug"><option value="Aguinaldo"><option value="Bono"><option value="Reintegro"></datalist></div>
+    <div class="field"><label for="x-mes">Mes en que lo cobrás</label><select class="inp" id="x-mes">${meses.map(m=>`<option value="${m}" ${m===x.mes?'selected':''}>${mkLabel(m)}</option>`).join('')}</select></div>
+    <div class="field"><label for="x-ing">Ingreso extra ($)</label><input class="inp num" id="x-ing" inputmode="decimal" value="${x.ingreso||''}" placeholder="0"><span class="hint">Se suma al sueldo solo ese mes.</span></div>
+    <div class="field"><label for="x-meta">Meta de ahorro extra (US$)</label><input class="inp num" id="x-meta" inputmode="decimal" value="${x.metaUsd||''}" placeholder="0"><span class="hint">Se suma a tu meta de ${metaTxt("-")} solo ese mes.</span></div>
+    <div class="btn-row">${nuevo?'':'<button class="btn danger" id="x-del">Eliminar</button>'}<button class="btn" id="x-ok">Guardar</button></div>`,root=>{
+    root.querySelector('#x-ok').onclick=()=>{
+      const d={nombre:root.querySelector('#x-nombre').value.trim()||'Extra',mes:root.querySelector('#x-mes').value,ingreso:parseMonto(root.querySelector('#x-ing').value),metaUsd:parseMonto(root.querySelector('#x-meta').value)};
+      S.extras=S.extras||[];if(nuevo)S.extras.push({id:uid(),...d});else Object.assign(x,d);
+      save();closeSheet();render();toast('Guardado para '+mkLabel(d.mes).toLowerCase());
+    };
+    const del=root.querySelector('#x-del');if(del)del.onclick=()=>{if(del.dataset.c){S.extras=S.extras.filter(y=>y!==x);save();closeSheet();render();toast('Eliminado')}else{del.dataset.c=1;del.textContent='Tocá para confirmar'}};
+  });
 }
 function sheetCompra(c,preset){
   const nuevo=!c;c=c||Object.assign({desc:'',monto:'',moneda:'ARS',cuotas:1,fecha:iso(today()),tarjeta:S.tarjetas[0]?.id,cat:'',app:''},preset||{});

@@ -1,9 +1,9 @@
 // Wolet · trae los resúmenes de tarjeta que manda el Galicia por mail y los deja
 // en el buzón de Wolet (Firestore). Corre cada hora en tu cuenta de Google.
-// Solo lee mails de e-resumen@bancogalicia.com.ar con un PDF adjunto.
+// Solo lee mails de e-resumen@bancogalicia.com.ar y e-resumen@mensajesgalicia.com.ar con un PDF adjunto.
 
 const PROYECTO = 'wolet-286e2';
-const BUSQUEDA = 'from:e-resumen@bancogalicia.com.ar has:attachment filename:pdf newer_than:45d';
+const BUSQUEDA = 'from:(e-resumen@bancogalicia.com.ar OR e-resumen@mensajesgalicia.com.ar) has:attachment filename:pdf newer_than:45d';
 
 function revisarResumenes() {
   const props = PropertiesService.getUserProperties();
