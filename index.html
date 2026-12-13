@@ -280,7 +280,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.1.0'; // 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.1.1'; // 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -417,6 +417,7 @@ function vInicio(){
   return `${header('Próximo resumen')}
   ${ejemploBanner()}
   ${buzonAvisos()}
+  ${avisoSinAsignar()}
   ${alertas()}
   <section class="slab" aria-label="Resumen en curso">
     <div class="eyebrow">Cierra el ${fmtD(cierre)} · vence el ${fmtD(vence)}</div>
@@ -920,6 +921,7 @@ function act(a,el){
   if(a==='simular')return sheetSimular();
   if(a==='nuevo-extra')return sheetExtra();
   if(a==='nuevo-mov')return sheetMov();
+  if(a==='asignar')return sheetAsignar();
   if(a==='nueva-pres')return sheetPres();
   if(a==='extra-aguinaldo'){const d=today();const m=Number(el.dataset.m);let y=d.getFullYear();if(mk(y,m-1)<mkNow())y++;return sheetExtra(null,{nombre:'Aguinaldo',mes:mk(y,m-1),ingreso:Math.round((S.ingreso||0)/2)})}
   if(a==='prompt-mp')return sheetPromptMP();
@@ -1039,11 +1041,36 @@ function vPres(){
     <div class="meter"><div class="meter-bar"><div class="meter-fill ${pm.queda<0?'over':''}" style="width:${pct}%"></div></div></div>
     <div class="split"><div><span>Gastado</span><strong class="num">${ars(pm.gastado)}</strong></div><div><span>Por pagar</span><strong class="num">${ars(pm.pendiente)}</strong></div><div><span>Sin categoría</span><strong class="num">${ars(pm.sin.reduce((a,m)=>a+m.ars,0))}</strong></div></div>
   </section>
+  ${avisoSinAsignar()}
   <button class="btn" data-act="nuevo-mov">+ Anotar gasto con MP, débito o efectivo</button>
   ${pm.sin.length?`<section class="sec"><div class="sec-head"><h2>Sin categoría</h2><span class="muted num" style="font-size:13px">${pm.sin.length}</span></div><div class="list">${pm.sin.map(filaMov).join('')}</div><p class="hint" style="margin:0">Tocá cada gasto para elegirle categoría. La próxima vez que aparezca ese comercio la elijo sola.</p></section>`:''}
   <section class="sec"><div class="sec-head"><h2>Categorías</h2><button class="btn small ghost" data-act="nueva-pres">+ Categoría</button></div>
     <div class="list">${pm.cats.map(fila).join('')||'<div class="empty">Creá tus categorías: las mismas que tus reservas de Mercado Pago.</div>'}</div>
     <p class="hint" style="margin:0">Las compras con tarjeta cuentan el mes que comprás (en cuotas, una cuota por mes). Los gastos fijos cuentan cuando los marcás pagados; mientras tanto aparecen como "por pagar".</p></section>`;
+}
+/* gastos sin categoría de este mes y el anterior: la app los pregunta al entrar */
+function sinAsignar(){const seen=new Set();const out=[];[mkNow(),mkAdd(mkNow(),-1)].forEach(k=>presMes(k).sin.forEach(m=>{const id=m.tipo+':'+m.ref.id;if(!seen.has(id)){seen.add(id);out.push(m)}}));return out}
+function avisoSinAsignar(){
+  if(!(S.pres||[]).length)return '';const n=sinAsignar().length;if(!n)return '';
+  return `<div class="alert mail"><div><div class="t">${n===1?'Detecté 1 gasto que no puedo asignar':`Detecté ${n} gastos que no puedo asignar`}</div><div class="d">¿Me decís la categoría? Después los reconozco solo.</div></div><button class="btn small" data-act="asignar">Asignar</button></div>`;
+}
+function sheetAsignar(){
+  const lista=sinAsignar();if(!lista.length){toast('No hay gastos sin categoría');return}
+  let i=0,hechos=0;
+  const paso=()=>{
+    if(i>=lista.length){closeSheet();save();render();toast(hechos?`Listo: asigné ${hechos} gasto${hechos===1?'':'s'}`:'Sin cambios');return}
+    const m=lista[i];
+    openSheet(`Gasto ${i+1} de ${lista.length}`,`
+      <div class="card" style="gap:4px"><div class="big num" style="font-size:40px">${ars(m.ars)}</div><div style="font-weight:600;font-size:17px">${esc(m.desc)}</div><div class="hint">${m.fecha?fechaCorta(m.fecha)+' · ':''}${esc(m.det||'')}</div></div>
+      <div class="field"><span class="flabel">¿A qué categoría va?</span><div class="seg" style="width:100%">${(S.pres||[]).map(p=>`<button type="button" data-asig="${p.id}">${esc(p.nombre)}</button>`).join('')}</div></div>
+      <div class="btn-row"><button class="btn ghost" data-asig="-">No cuenta para el presupuesto</button><button class="btn ghost" data-asig="">Saltear</button></div>
+      <p class="hint" style="margin:0">Lo que elijas lo recuerdo para la próxima vez que aparezca "${esc(m.desc)}".</p>`,root=>{
+      root.querySelectorAll('[data-asig]').forEach(b=>b.onclick=()=>{const v=b.dataset.asig;
+        if(v){m.ref.pres=v;const txt=m.tipo==='fijo'?m.ref.nombre:(m.ref.desc||'');if(String(txt).trim()){if(v!=='-')S.presReglas[normN(txt)]=v}hechos++}
+        i++;paso()});
+    });
+  };
+  paso();
 }
 function findMovRef(s){const [t,id]=s.split(':');return t==='compra'?['compra',S.compras.find(c=>c.id===id)]:t==='fijo'?['fijo',S.fijos.find(f=>f.id===id)]:['mov',(S.movs||[]).find(m=>m.id===id)]}
 function abrirMovRef(s){const [t,o]=findMovRef(s);if(!o)return;if(t==='compra')return sheetCompra(o);if(t==='fijo')return sheetGasto(o);return sheetMov(o)}
