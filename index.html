@@ -281,7 +281,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.1.3'; // 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.1.4'; // 2.1.4 resúmenes por mail vencidos se descartan solos · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -314,7 +314,11 @@ window.APP={
   setMode(m,email){window.APP.email=email||window.APP.email||'';if(m===mode)return;mode=m;document.querySelectorAll('.sync').forEach(e=>e.textContent=syncTxt())},
   render:()=>render(),
   ready:()=>revisarSeed(),
-  buzon:items=>{buzon=items.sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));render()}
+  buzon:items=>{
+    /* un resumen que llegó hace más de 12 días ya venció (y se pagó): lo descarto sin avisar */
+    const lim=Date.now()-12*864e5;const viejo=b=>b.fecha&&new Date(b.fecha).getTime()<lim;
+    items.filter(viejo).forEach(b=>window.cloudBuzonDel&&window.cloudBuzonDel(b.id));
+    buzon=items.filter(b=>!viejo(b)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));render()}
 };
 let buzon=[];
 
@@ -898,6 +902,7 @@ function bind(){
   document.querySelectorAll('#app [data-movref]').forEach(e=>e.onclick=()=>abrirMovRef(e.dataset.movref));
   document.querySelectorAll('[data-extra]').forEach(e=>e.onclick=()=>sheetExtra((S.extras||[]).find(x=>x.id===e.dataset.extra)));
   document.querySelectorAll('[data-buzon]').forEach(e=>e.onclick=()=>abrirBuzon(e.dataset.buzon));
+  document.querySelectorAll('[data-buzondel]').forEach(e=>e.onclick=()=>{const id=e.dataset.buzondel;window.cloudBuzonDel&&window.cloudBuzonDel(id);buzon=buzon.filter(b=>b.id!==id);render();toast('Resumen descartado')});
   document.querySelectorAll('[data-pagt]').forEach(e=>e.onclick=()=>{const k=e.dataset.pagt;S.pagFecha=S.pagFecha||{};if(S.pagados[k]){delete S.pagados[k];delete S.pagFecha[k]}else{S.pagados[k]=true;S.pagFecha[k]=iso(today());toast('Pagado hoy, '+fmtD(today()))}save();render()});
   document.querySelectorAll('[data-gasto]').forEach(e=>e.onclick=()=>sheetGasto(S.fijos.find(f=>f.id===e.dataset.gasto)));
   document.querySelectorAll('[data-pagocard]').forEach(e=>e.onclick=()=>sheetPagoTarjeta(e.dataset.pagocard));
@@ -1322,7 +1327,7 @@ function planImport(r,t){
 }
 /* ---------- resúmenes que llegaron por mail ---------- */
 function buzonAvisos(){
-  return buzon.map(b=>`<div class="alert mail"><div><div class="t">Llegó tu resumen por mail</div><div class="d">${esc(b.asunto||b.nombre||'Resumen')}${b.fecha?' · '+fmtD(new Date(b.fecha)):''}</div></div><button class="btn small" data-buzon="${esc(b.id)}">Revisar</button></div>`).join('');
+  return buzon.map(b=>`<div class="alert mail"><div><div class="t">Llegó tu resumen por mail</div><div class="d">${esc(b.asunto||b.nombre||'Resumen')}${b.fecha?' · '+fmtD(new Date(b.fecha)):''}</div></div><div class="btn-row" style="flex-wrap:nowrap;flex:none;gap:6px"><button class="btn small ghost" data-buzondel="${esc(b.id)}">Descartar</button><button class="btn small" data-buzon="${esc(b.id)}">Revisar</button></div></div>`).join('');
 }
 async function abrirBuzon(id){
   const b=buzon.find(x=>x.id===id);if(!b)return;toast('Leyendo el resumen…');
