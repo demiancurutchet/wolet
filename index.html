@@ -281,7 +281,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.1.5'; // 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.1.6'; // 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -548,10 +548,11 @@ function estimadoTarjeta(t,k){
   return{ars:base.ars+Math.max(0,pa-ya.ars),usd:base.usd+Math.max(0,pu-ya.usd),prom:true};
 }
 /* el resumen de cada tarjeta que se paga en ese mes */
-function pagoTarjetaMes(t,key){
+function pagoTarjetaMes(t,key,forzar){
   const [y,m]=key.split('-').map(Number);
-  for(const k of [keyOf(y,m-1)-1,keyOf(y,m-1)]){
-    const v=venceDe(t,k);if(v.getFullYear()!==y||v.getMonth()!==m-1)continue;
+  /* forzar: si ningún resumen vence este mes, uso el que cerró el mes anterior */
+  for(const k of forzar?[keyOf(y,m-1)-1]:[keyOf(y,m-1)-1,keyOf(y,m-1)]){
+    const v=venceDe(t,k);if(!forzar&&(v.getFullYear()!==y||v.getMonth()!==m-1))continue;
     const real=t.cerrados&&t.cerrados[k];let a,u;
     if(real){if(S.pagoUSD==='pesos'){a=real.ars+real.usd*S.tc;u=0}else{a=real.ars-(real.perc||0);u=real.usd||0}}
     else{const tt=estimadoTarjeta(t,k);if(S.pagoUSD==='pesos'){a=tt.ars+tt.usd*S.tc*1.3;u=0}else{a=tt.ars;u=tt.usd}}
@@ -562,7 +563,8 @@ function pagoTarjetaMes(t,key){
 }
 function resumenMes(key){
   const items=conceptos(key).map(f=>{const r=regMes(key,f.id)||{};return {f,monto:montoMes(f,key),ars:arsMes(f,key),pag:!!r.pag,fecha:r.fecha||''}});
-  const cards=S.tarjetas.map(t=>pagoTarjetaMes(t,key)).filter(c=>c&&(c.ars||c.usd));
+  /* las tarjetas aparecen siempre en el mes, aunque su resumen todavía esté en $0 */
+  const cards=S.tarjetas.map(t=>pagoTarjetaMes(t,key)||pagoTarjetaMes(t,key,true)).filter(Boolean);
   const cAr=c=>c.ars+c.usd*S.tc;
   const total=items.reduce((a,i)=>a+i.ars,0)+cards.reduce((a,c)=>a+cAr(c),0);
   const pagado=items.filter(i=>i.pag).reduce((a,i)=>a+i.ars,0)+cards.filter(c=>c.pag).reduce((a,c)=>a+cAr(c),0);
