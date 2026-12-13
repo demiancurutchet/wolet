@@ -280,7 +280,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.1.1'; // 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.1.2'; // 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -994,8 +994,7 @@ function presOf(item,txt){if(item.pres==='-')return '-';if(item.pres&&presById(i
 function presMovs(key){
   const out=[];
   const mIdx=k=>{const [y,m]=k.split('-').map(Number);return y*12+m};
-  S.compras.forEach(c=>{if(!c.fecha||c.ejemplo)return;const n=c.cuotas||1;const i=mIdx(key)-mIdx(c.fecha.slice(0,7));if(i<0||i>=n)return;
-    const desc=c.desc||CAT_N[catOf(c)]||'Compra';out.push({tipo:'compra',ref:c,desc,fecha:c.fecha,ars:montoAr(c)/n,pres:presOf(c,c.desc||''),estado:'gastado',det:(S.tarjetas.find(t=>t.id===c.tarjeta)||{}).nombre+(n>1?` · cuota ${i+1}/${n}`:'')})});
+  /* las compras con tarjeta no cuentan: van al resumen del mes que viene */
   conceptos(key).forEach(f=>{const r=regMes(key,f.id)||{};const a=arsMes(f,key);if(!a)return;
     out.push({tipo:'fijo',ref:f,desc:f.nombre,fecha:r.fecha||'',ars:a,pres:presOf(f,f.nombre),estado:r.pag?'gastado':'pendiente',det:r.pag?'Gasto fijo · pagado':'Gasto fijo · sin pagar'})});
   (S.movs||[]).forEach(m=>{if(!m.fecha||m.fecha.slice(0,7)!==key)return;
@@ -1046,7 +1045,7 @@ function vPres(){
   ${pm.sin.length?`<section class="sec"><div class="sec-head"><h2>Sin categoría</h2><span class="muted num" style="font-size:13px">${pm.sin.length}</span></div><div class="list">${pm.sin.map(filaMov).join('')}</div><p class="hint" style="margin:0">Tocá cada gasto para elegirle categoría. La próxima vez que aparezca ese comercio la elijo sola.</p></section>`:''}
   <section class="sec"><div class="sec-head"><h2>Categorías</h2><button class="btn small ghost" data-act="nueva-pres">+ Categoría</button></div>
     <div class="list">${pm.cats.map(fila).join('')||'<div class="empty">Creá tus categorías: las mismas que tus reservas de Mercado Pago.</div>'}</div>
-    <p class="hint" style="margin:0">Las compras con tarjeta cuentan el mes que comprás (en cuotas, una cuota por mes). Los gastos fijos cuentan cuando los marcás pagados; mientras tanto aparecen como "por pagar".</p></section>`;
+    <p class="hint" style="margin:0">Cuenta lo que pagás con Mercado Pago, débito o efectivo y los gastos fijos (cuando los marcás pagados; mientras tanto aparecen como "por pagar"). Lo de la tarjeta de crédito no cuenta: va al resumen del mes que viene.</p></section>`;
 }
 /* gastos sin categoría de este mes y el anterior: la app los pregunta al entrar */
 function sinAsignar(){const seen=new Set();const out=[];[mkNow(),mkAdd(mkNow(),-1)].forEach(k=>presMes(k).sin.forEach(m=>{const id=m.tipo+':'+m.ref.id;if(!seen.has(id)){seen.add(id);out.push(m)}}));return out}
@@ -1141,7 +1140,6 @@ function sheetCompra(c,preset){
     <div class="field"><span class="flabel">Cuotas</span>${segBtns('cuotas',cuotasOpts.map(n=>[n,n===1?'1 pago':n]),c.cuotas)}</div>
     <div class="field"><span class="flabel">Tarjeta</span>${segBtns('tarjeta',S.tarjetas.map(t=>[t.id,esc(t.nombre)]),c.tarjeta)}</div>
     <div class="field"><span class="flabel">Tipo de gasto</span>${segBtns('cat',CATS,cat0)}</div>
-    ${presField(c,c.desc)}
     <div class="field" id="c-appw" ${cat0==='delivery'?'':'hidden'}><span class="flabel">Pedido por</span>${segBtns('app',[['pedidosya','PedidosYa'],['rappi','Rappi'],['directo','Directo']],c.app||'pedidosya')}</div>
     <div class="field"><label for="c-desc">Comercio</label><input class="inp" id="c-desc" list="c-comercios" autocomplete="off" placeholder="Ej: Lucciano's, Jumbo, Mercado Libre" value="${esc(c.desc)}"><datalist id="c-comercios">${comercios().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
     <div class="field"><label for="c-fecha">Fecha</label><input class="inp" type="date" id="c-fecha" value="${c.fecha}"></div>
@@ -1155,7 +1153,7 @@ function sheetCompra(c,preset){
       root.querySelector('#c-prev').textContent=`${n>1?n+' cuotas de '+money(tot/n,mon)+' · total '+money(tot,mon)+'. ':''}La primera entra en el resumen que cierra el ${fmtD(cierreDe(t,k))} y vence el ${fmtD(v)}.`};
     const syncApp=()=>{root.querySelector('#c-appw').hidden=segVal(root,'cat')!=='delivery'};
     wireSeg(root,()=>{prev();syncApp()});root.querySelectorAll('input').forEach(i=>i.oninput=prev);prev();
-    let catManual=!nuevo&&!!c.cat;const pfC=wirePresField(root,root.querySelector('#c-desc'));
+    let catManual=!nuevo&&!!c.cat;
     root.querySelectorAll('[data-seg="cat"] button').forEach(b=>b.addEventListener('click',()=>catManual=true));
     const pick=(seg,v)=>root.querySelectorAll(`[data-seg="${seg}"] button`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
     root.querySelector('#c-desc').addEventListener('input',e=>{const v=e.target.value;const d=detectCat(v);if(d&&!catManual){pick('cat',d);syncApp()}if(/rappi/i.test(v))pick('app','rappi');else if(/pedidos ?ya/i.test(v))pick('app','pedidosya')});
@@ -1164,7 +1162,6 @@ function sheetCompra(c,preset){
       const m=Math.abs(parseMonto(root.querySelector('#c-monto').value))*Number(segVal(root,'signo')||1);if(!m){root.querySelector('#c-monto').focus();toast('Poné el monto');return}
       const n=Number(segVal(root,'cuotas'));const cat=segVal(root,'cat');const data={cat,app:cat==='delivery'?segVal(root,'app'):'',desc:root.querySelector('#c-desc').value.trim(),monto:segVal(root,'modo')==='cuota'?m*n:m,moneda:segVal(root,'moneda'),cuotas:n,fecha:root.querySelector('#c-fecha').value||iso(today()),tarjeta:segVal(root,'tarjeta')};
       let obj=c;if(nuevo){obj={id:uid(),...data};S.compras.push(obj)}else Object.assign(c,data,{ejemplo:false});
-      aplicarPres(obj,pfC,obj.desc);
       const quiere=root.querySelector('#c-sub').checked,tenia=subDe(obj);let msg=nuevo?'Compra guardada':'Cambios guardados';
       if(quiere&&!tenia){marcarSuscripcion(obj);msg='Guardada como suscripción: la sumo todos los meses'}
       else if(!quiere&&tenia){S.fijos=S.fijos.filter(f=>f.id!==obj.subId);delete obj.subId;msg='Ya no es una suscripción'}
