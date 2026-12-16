@@ -138,7 +138,9 @@ const ACCIONES={
     props:{paso:{type:'string',enum:['ver','crear'],description:'ver: lista configuración y reportes; crear: pide un reporte de los últimos 3 días.'}},
     async run(a){const g=async(path,opt)=>{const r=await fetch('https://api.mercadopago.com'+path,{...(opt||{}),headers:{authorization:'Bearer '+process.env.MP_TOKEN,'content-type':'application/json'}});const t=await r.text();return {status:r.status,body:t.slice(0,900)}};
       const out={};
-      if(a.paso==='crear'){const fin=new Date(),ini=new Date(Date.now()-3*864e5);const body=JSON.stringify({begin_date:ini.toISOString().replace(/\.\d{3}Z$/,'Z'),end_date:fin.toISOString().replace(/\.\d{3}Z$/,'Z')});
+      if(a.paso==='crear'){
+        const cols=['DATE','SOURCE_ID','EXTERNAL_REFERENCE','RECORD_TYPE','DESCRIPTION','NET_CREDIT_AMOUNT','NET_DEBIT_AMOUNT','GROSS_AMOUNT','BALANCE_AMOUNT','PAYMENT_METHOD','TRANSACTION_TYPE'].map(k=>({key:k}));
+        out.release_config_nueva=await g('/v1/account/release_report/config',{method:'POST',body:JSON.stringify({columns:cols,file_name_prefix:'wolet',display_timezone:'GMT-03',report_translation:'es',include_withdrawal_at_end:false,scheduled:false,execute_after_withdrawal:false,frequency:{hour:0,type:'daily',value:1}})});const fin=new Date(),ini=new Date(Date.now()-3*864e5);const body=JSON.stringify({begin_date:ini.toISOString().replace(/\.\d{3}Z$/,'Z'),end_date:fin.toISOString().replace(/\.\d{3}Z$/,'Z')});
         out.release_crear=await g('/v1/account/release_report',{method:'POST',body});out.settlement_crear=await g('/v1/account/settlement_report',{method:'POST',body});return out}
       out.release_config=await g('/v1/account/release_report/config');out.settlement_config=await g('/v1/account/settlement_report/config');
       out.release_lista=await g('/v1/account/release_report/list');out.settlement_lista=await g('/v1/account/settlement_report/list');
