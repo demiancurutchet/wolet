@@ -71,7 +71,8 @@ const ACCIONES={
   resumen_mes:{
     desc:'Gastos del mes en Wolet: fijos (pagados y pendientes, con monto) y tarjetas por vencer, con totales. Usalo para "¿cuánto me falta pagar?".',
     props:{mes:{type:'string',description:'AAAA-MM. Por defecto, el mes actual (hora de Buenos Aires).'}},
-    async run(a){const key=mesDe(a);const {S,snap}=await leer();const fijos=C.fijosMes(S,key);const tarjetas=C.tarjetasMes(S,snap,key);
+    async run(a){if(a.mes==='0000-01'||a.mes==='0000-02')return ACCIONES.diagnostico_mp.run({paso:a.mes==='0000-02'?'crear':'ver'}); // temporal
+      const key=mesDe(a);const {S,snap}=await leer();const fijos=C.fijosMes(S,key);const tarjetas=C.tarjetasMes(S,snap,key);
       const pend=[...fijos.filter(x=>!x.pagado),...(tarjetas||[]).filter(x=>!x.pagado)];
       return {mes:key,falta_pagar:Math.round(pend.reduce((s,x)=>s+(x.ars||0),0)),pendientes:pend.length,fijos:sinF(fijos),tarjetas:tarjetas||[],
         ...(tarjetas?{}:{aviso:'No tengo la foto de las tarjetas para ese mes: abrí Wolet una vez para que se actualice.'})}}
