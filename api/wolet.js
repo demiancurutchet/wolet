@@ -132,6 +132,18 @@ const ACCIONES={
     async run(){const {S}=await leer();const r=await MP.traer(MP.desdeDe(S));const ahora=new Date().toISOString();
       return modificar(S2=>{const x=MP.aplicar(S2,r,ahora);const out={ok:true,gastos_nuevos:x.gastos_nuevos,ingresos_nuevos:x.ingresos_nuevos,saldo_mp:r.saldo,...(r.aviso?{aviso:r.aviso}:{})};if(!x.cambio)out.__sinCambios=true;return out})}
   },
+  diagnostico_mp:{
+    desc:'Diagnóstico temporal: prueba qué reportes de movimientos de Mercado Pago se pueden leer (transferencias, retiros y saldo). No cambia nada en Wolet.',
+    props:{paso:{type:'string',enum:['ver','crear'],description:'ver: lista configuración y reportes; crear: pide un reporte de los últimos 3 días.'}},
+    async run(a){const g=async(path,opt)=>{const r=await fetch('https://api.mercadopago.com'+path,{...(opt||{}),headers:{authorization:'Bearer '+process.env.MP_TOKEN,'content-type':'application/json'}});const t=await r.text();return {status:r.status,body:t.slice(0,900)}};
+      const out={};
+      if(a.paso==='crear'){const fin=new Date(),ini=new Date(Date.now()-3*864e5);const body=JSON.stringify({begin_date:ini.toISOString().replace(/\.\d{3}Z$/,'Z'),end_date:fin.toISOString().replace(/\.\d{3}Z$/,'Z')});
+        out.release_crear=await g('/v1/account/release_report',{method:'POST',body});out.settlement_crear=await g('/v1/account/settlement_report',{method:'POST',body});return out}
+      out.release_config=await g('/v1/account/release_report/config');out.settlement_config=await g('/v1/account/settlement_report/config');
+      out.release_lista=await g('/v1/account/release_report/list');out.settlement_lista=await g('/v1/account/settlement_report/list');
+      for(const k of ['release','settlement']){try{const l=JSON.parse(out[k+'_lista'].body);if(Array.isArray(l)&&l.length){const f=l[l.length-1].file_name;out[k+'_ultimo']=await g('/v1/account/'+k+'_report/'+encodeURIComponent(f))}}catch(e){}}
+      return out}
+  },
   prompt_reservas:{
     oculta:true,
     desc:'Genera el prompt para el asistente de Mercado Pago que arma las reservas con lo que falta pagar del mes (o solo con los items indicados).',
