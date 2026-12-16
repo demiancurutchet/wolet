@@ -138,8 +138,8 @@ async function rpc(m){
 
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  const ok=autorizado(req);
-  if(ok===null)return res.status(503).json({error:'El conector no está configurado (falta WOLET_API_KEY).'});
+  const ok=autorizado(req);const kl=(process.env.WOLET_API_KEY||'').length;
+  if(ok===null)return res.status(503).json({error:kl?`WOLET_API_KEY es muy corta (${kl} caracteres; tiene que tener 24 o más).`:'Falta WOLET_API_KEY en Vercel (Production) o todavía no se hizo un deploy después de cargarla.'});
   if(!ok)return res.status(401).json({error:'No autorizado'});
   if(!process.env.FIREBASE_SA)return res.status(503).json({error:'Falta FIREBASE_SA en Vercel.'});
   try{
