@@ -71,7 +71,7 @@ const ACCIONES={
   resumen_mes:{
     desc:'Gastos del mes en Wolet: fijos (pagados y pendientes, con monto) y tarjetas por vencer, con totales. Usalo para "¿cuánto me falta pagar?".',
     props:{mes:{type:'string',description:'AAAA-MM. Por defecto, el mes actual (hora de Buenos Aires).'}},
-    async run(a){if(a.mes==='0000-01'||a.mes==='0000-02')return ACCIONES.diagnostico_mp.run({paso:a.mes==='0000-02'?'crear':'ver'}); // temporal
+    async run(a){if(/^0000-0[123]$/.test(a.mes||''))return ACCIONES.diagnostico_mp.run({paso:{'0000-01':'ver','0000-02':'crear','0000-03':'pagos'}[a.mes]}); // temporal
       const key=mesDe(a);const {S,snap}=await leer();const fijos=C.fijosMes(S,key);const tarjetas=C.tarjetasMes(S,snap,key);
       const pend=[...fijos.filter(x=>!x.pagado),...(tarjetas||[]).filter(x=>!x.pagado)];
       return {mes:key,falta_pagar:Math.round(pend.reduce((s,x)=>s+(x.ars||0),0)),pendientes:pend.length,fijos:sinF(fijos),tarjetas:tarjetas||[],
@@ -142,6 +142,13 @@ const ACCIONES={
         const cols=['DATE','SOURCE_ID','EXTERNAL_REFERENCE','RECORD_TYPE','DESCRIPTION','NET_CREDIT_AMOUNT','NET_DEBIT_AMOUNT','GROSS_AMOUNT','BALANCE_AMOUNT','PAYMENT_METHOD','TRANSACTION_TYPE'].map(k=>({key:k}));
         out.release_config_nueva=await g('/v1/account/release_report/config',{method:'POST',body:JSON.stringify({columns:cols,file_name_prefix:'wolet',display_timezone:'GMT-03',report_translation:'es',include_withdrawal_at_end:false,scheduled:false,execute_after_withdrawal:false,frequency:{hour:0,type:'daily',value:1}})});const fin=new Date(),ini=new Date(Date.now()-3*864e5);const body=JSON.stringify({begin_date:ini.toISOString().replace(/\.\d{3}Z$/,'Z'),end_date:fin.toISOString().replace(/\.\d{3}Z$/,'Z')});
         out.release_crear=await g('/v1/account/release_report',{method:'POST',body});out.settlement_crear=await g('/v1/account/settlement_report',{method:'POST',body});return out}
+      if(a.paso==='pagos'){
+        const me=JSON.parse((await g('/users/me')).body);const desde=encodeURIComponent(new Date(Date.now()-3*864e5).toISOString().replace(/\.\d{3}Z$/,'.000Z'));
+        const resumir=b=>{try{const j=JSON.parse(b);return {total:j.paging&&j.paging.total,res:(j.results||[]).slice(0,25).map(x=>[x.id,String(x.date_created).slice(5,16),x.status,x.operation_type,x.payment_type_id,x.payment_method_id,x.transaction_amount,(x.payer&&x.payer.id)==me.id?'YO→':'→YO',x.description||'',x.collector_id].join(' | '))}}catch(e){return b.slice(0,300)}};
+        for(const [n,u] of [['como_pagador','&payer.id='+me.id],['como_cobrador','&collector.id='+me.id],['sin_filtro','']]){const r=await g('/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date='+desde+'&end_date=NOW&limit=50'+u);out[n]={status:r.status,...resumir(r.body)}}
+        for(const u of ['/mercadopago_account/movements/search?limit=10&sort=date_created&criteria=desc','/v1/account/movements/search?limit=10','/users/'+me.id+'/mercadopago_account/balance','/v1/account/bank_report/list','/v1/money_requests/search?limit=5']){const r=await g(u);out[u]={status:r.status,body:r.body.slice(0,300)}}
+        out.release_lista=await g('/v1/account/release_report/list');
+        return out}
       out.release_config=await g('/v1/account/release_report/config');out.settlement_config=await g('/v1/account/settlement_report/config');
       out.release_lista=await g('/v1/account/release_report/list');out.settlement_lista=await g('/v1/account/settlement_report/list');
       for(const k of ['release','settlement']){try{const l=JSON.parse(out[k+'_lista'].body);if(Array.isArray(l)&&l.length){const f=l[l.length-1].file_name;out[k+'_ultimo']=await g('/v1/account/'+k+'_report/'+encodeURIComponent(f))}}catch(e){}}
