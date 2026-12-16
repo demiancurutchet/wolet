@@ -37,17 +37,42 @@ async function traer(desde){
   if(bal.ok){const b=bal.j;const v=b.available_balance!=null?b.available_balance:b.total_amount;if(typeof v==='number')saldo=v}
   return {gastos:gastos.filter(g=>g.monto>0),ingresos:ingresos.filter(i=>i.monto>0),saldo,aviso:avisos.join(' · ')};
 }
-/* aplica lo traído al estado de Wolet. Devuelve qué cambió */
-function aplicar(S,r,ahoraISO){
-  const vistos=new Set([...S.movs,...S.ingresos].map(x=>x.mpId).filter(Boolean));
-  let g=0,i=0;
-  r.gastos.forEach(x=>{if(vistos.has(x.mpId))return;vistos.add(x.mpId);S.movs.push({id:C.uid(),mpId:x.mpId,monto:x.monto,desc:x.desc,medio:'mp',fecha:x.fecha});g++});
-  r.ingresos.forEach(x=>{if(vistos.has(x.mpId))return;vistos.add(x.mpId);S.ingresos.push({id:C.uid(),mpId:x.mpId,monto:x.monto,desc:x.desc,fecha:x.fecha,origen:'mp',destino:''});i++});
+/* posibles duplicados: lo que llega de MP se parece a algo ya anotado (a mano, como diferencia de saldo, o un fijo o tarjeta ya pagados) */
+const DIAS_DUP=3;
+const difDias=(a,b)=>Math.abs(new Date(a+'T00:00:00Z')-new Date(b+'T00:00:00Z'))/864e5;
+const montoParecido=(a,b)=>Math.abs(a-b)<=Math.max(1,b*0.01); // 1%: a mano se suele redondear
+function parecido(S,snap,tipo,x,usados){
+  const cands=[];
+  (tipo==='gasto'?S.movs:S.ingresos).forEach(m=>{if(!m.mpId&&m.fecha)cands.push({tipo:tipo==='gasto'?'mov':'ing',id:m.id,desc:m.desc||'',monto:m.monto,fecha:m.fecha.slice(0,10)})});
+  if(tipo==='gasto'){
+    const k=x.fecha.slice(0,7);
+    const yaVinculado=c=>S.movs.some(m=>m.pagoDe===c.id&&m.fecha&&difDias(m.fecha.slice(0,10),c.fecha)<=DIAS_DUP);
+    [C.mkAdd(k,-1),k,C.mkAdd(k,1)].forEach(key=>{
+      const pagados=[...C.fijosMes(S,key).map(f=>({...f,tipo:'fijo'})),...(C.tarjetasMes(S,snap,key)||[]).map(c=>({...c,tipo:'card'}))];
+      pagados.forEach(f=>{if(!f.pagado||!f.fecha)return;const c={tipo:f.tipo,id:f.id,key,desc:f.nombre,monto:f.ars,fecha:f.fecha.slice(0,10)};if(!yaVinculado(c))cands.push(c)});
+    });
+  }
+  const clave=c=>c.tipo+':'+c.id+':'+(c.key||'');
+  const ok=cands.filter(c=>!usados.has(clave(c))&&montoParecido(c.monto,x.monto)&&difDias(c.fecha,x.fecha)<=DIAS_DUP)
+    .sort((a,b)=>difDias(a.fecha,x.fecha)-difDias(b.fecha,x.fecha)||Math.abs(a.monto-x.monto)-Math.abs(b.monto-x.monto));
+  if(!ok.length)return null;
+  usados.add(clave(ok[0]));return ok[0];
+}
+/* aplica lo traído al estado de Wolet. Devuelve qué cambió.
+   Lo que puede estar repetido queda en S.mpDudas y no cuenta hasta que Demi diga en la app si es lo mismo */
+function aplicar(S,r,ahoraISO,snap){
+  S.mpDudas=S.mpDudas||[];
+  const vistos=new Set([...S.movs,...S.ingresos,...S.mpDudas].map(x=>x.mpId).filter(Boolean));
+  const usados=new Set(S.mpDudas.map(d=>d.con.tipo+':'+d.con.id+':'+(d.con.key||'')));
+  let g=0,i=0,du=0;
+  const duda=(tipo,x)=>{const con=parecido(S,snap,tipo,x,usados);if(!con)return false;S.mpDudas.push({tipo,mpId:x.mpId,monto:x.monto,desc:x.desc,fecha:x.fecha,con});du++;return true};
+  r.gastos.forEach(x=>{if(vistos.has(x.mpId))return;vistos.add(x.mpId);if(duda('gasto',x))return;S.movs.push({id:C.uid(),mpId:x.mpId,monto:x.monto,desc:x.desc,medio:'mp',fecha:x.fecha});g++});
+  r.ingresos.forEach(x=>{if(vistos.has(x.mpId))return;vistos.add(x.mpId);if(duda('ingreso',x))return;S.ingresos.push({id:C.uid(),mpId:x.mpId,monto:x.monto,desc:x.desc,fecha:x.fecha,origen:'mp',destino:''});i++});
   const saldoCambio=r.saldo!=null&&(!S.mpSaldo||S.mpSaldo.monto!==r.saldo);
   if(r.saldo!=null)S.mpSaldo={monto:r.saldo,fecha:ahoraISO};
   const viejo=!S.mpSync||Date.now()-new Date(S.mpSync.fecha)>15*60*1000||(S.mpSync.aviso||'')!==r.aviso;
   S.mpSync={fecha:ahoraISO,aviso:r.aviso};S.mpDesde=ahoraISO;
-  return {gastos_nuevos:g,ingresos_nuevos:i,cambio:!!(g||i||saldoCambio||viejo)};
+  return {gastos_nuevos:g,ingresos_nuevos:i,dudas_nuevas:du,cambio:!!(g||i||du||saldoCambio||viejo)};
 }
 /* desde cuándo buscar: 2 días antes de la última vez (pagos que se aprueban tarde); la primera vez, desde el 1 de este mes */
 function desdeDe(S){

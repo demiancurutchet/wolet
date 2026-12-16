@@ -286,7 +286,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.6.3'; // 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.7.0'; // 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -449,7 +449,7 @@ function vInicio(){
   return `${header('Próximo resumen')}
   ${ejemploBanner()}
   ${buzonAvisos()}
-  ${avisoSinAsignar()}
+  ${avisoDudas()}${avisoSinAsignar()}
   ${alertas()}
   <section class="slab" aria-label="Resumen en curso">
     <div class="eyebrow">Cierra el ${fmtD(cierre)} · vence el ${fmtD(vence)}</div>
@@ -553,7 +553,7 @@ function normalizar(){
   S.mes=S.mes||{};S.pagFecha=S.pagFecha||{};
   if(S.fijosPag){Object.keys(S.fijosPag).forEach(k=>{const i=k.lastIndexOf('_');const id=k.slice(0,i),key=k.slice(i+1);((S.mes[key]=S.mes[key]||{})[id]=S.mes[key][id]||{}).pag=true});delete S.fijosPag}
   S.fijos.forEach((f,i)=>{if(f.orden==null)f.orden=i});
-  S.movs=S.movs||[];S.ingresos=S.ingresos||[];S.presReglas=S.presReglas||{};
+  S.movs=S.movs||[];S.ingresos=S.ingresos||[];S.mpDudas=S.mpDudas||[];S.presReglas=S.presReglas||{};
   if(!S.pres)S.pres=PRES_SEED.map(([nombre,m,claves])=>({id:'p_'+normN(nombre),nombre,monto:m*1000,claves}));
 }
 const conceptos=key=>S.fijos.filter(f=>!enTarjeta(f)&&(!f.desdeMes||key>=f.desdeMes)&&(!f.hastaMes||key<=f.hastaMes)).sort((a,b)=>(a.orden??99)-(b.orden??99));
@@ -1001,6 +1001,7 @@ function act(a,el){
   if(a==='empatar')return sheetEmpatar();
   if(a==='saldo-mp')return sheetSaldo();
   if(a==='asignar')return sheetAsignar();
+  if(a==='dudas-mp')return sheetDudas();
   if(a==='reasignar')return sheetReasignar(presById(el.dataset.id));
   if(a==='nueva-pres')return sheetPres();
   if(a==='extra-aguinaldo'){const d=today();const m=Number(el.dataset.m);let y=d.getFullYear();if(mk(y,m-1)<mkNow())y++;return sheetExtra(null,{nombre:'Aguinaldo',mes:mk(y,m-1),ingreso:Math.round((S.ingreso||0)/2)})}
@@ -1114,7 +1115,7 @@ async function syncMP(forzar){
     const r=await fetch('/api/wolet',{method:'POST',headers:{'content-type':'application/json',authorization:'Firebase '+tok},body:JSON.stringify({accion:'sincronizar_mp'})});
     const j=await r.json().catch(()=>({}));
     mpEstado=!r.ok?(j.error||'No pude actualizar'):j.aviso||'';
-    if(forzar)toast(!r.ok?mpEstado:(j.gastos_nuevos||j.ingresos_nuevos)?`Mercado Pago: ${j.gastos_nuevos||0} gasto${j.gastos_nuevos===1?'':'s'} y ${j.ingresos_nuevos||0} ingreso${j.ingresos_nuevos===1?'':'s'} nuevos`:'Mercado Pago al día');
+    if(forzar)toast(!r.ok?mpEstado:(j.gastos_nuevos||j.ingresos_nuevos)?`Mercado Pago: ${j.gastos_nuevos||0} gasto${j.gastos_nuevos===1?'':'s'} y ${j.ingresos_nuevos||0} ingreso${j.ingresos_nuevos===1?'':'s'} nuevos`:j.posibles_duplicados?'Mercado Pago: hay algo para confirmar':'Mercado Pago al día');
   }catch(e){mpEstado='Sin conexión con Mercado Pago'}
   render();
 }
@@ -1238,7 +1239,7 @@ function vPres(){
   return `${header('Presupuesto')}${ejemploBanner()}
   <div class="mesnav"><button class="x" data-mes="-1" aria-label="Mes anterior"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><strong>${mkLabel(key)}</strong><button class="x" data-mes="1" aria-label="Mes siguiente"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${key!==mkNow()?'<button class="linkbtn" data-mes="0">Ir a este mes</button>':''}</div>
   ${heroDinero(pm)}
-  ${avisoSinAsignar()}
+  ${avisoDudas()}${avisoSinAsignar()}
   ${pm.pasadas.map(c=>`<div class="alert soon"><div><div class="t">Te pasaste en ${esc(c.p.nombre)}</div><div class="d num">${ars(-c.queda)} arriba de ${ars(c.monto)}</div></div><button class="btn small" data-act="reasignar" data-id="${c.p.id}">Reasignar</button></div>`).join('')}
   ${key===mkNow()&&!S.empate?`<div class="alert mail"><div><div class="t">¿Arrancás con plata en tus reservas?</div><div class="d">Cargá cuánto tiene hoy cada una y empatamos ${mkMes(key)}.</div></div><button class="btn small" data-act="empatar">Empatar</button></div>`:''}
   <div class="btn-row"><button class="btn" data-act="nuevo-mov">+ Gasto</button><button class="btn ghost" data-act="nuevo-ing">+ Ingreso</button></div>
@@ -1247,6 +1248,46 @@ function vPres(){
   <section class="sec"><div class="sec-head"><h2>Categorías</h2><span class="muted" style="font-size:13px;margin-left:auto;margin-right:8px">de más a menos disponible</span><button class="btn small ghost" data-act="nueva-pres">+ Categoría</button></div>
     <div class="list">${[...pm.cats].sort((x,y)=>y.queda-x.queda).map(fila).join('')||'<div class="empty">Creá tus categorías y el monto que querés gastar en cada una por mes.</div>'}</div>
     <p class="hint" style="margin:0">Cuenta lo que pagás con Mercado Pago, débito o efectivo y los gastos fijos (cuando los marcás pagados; mientras tanto aparecen como "por pagar"). Lo de la tarjeta de crédito no cuenta: va al resumen del mes que viene.</p></section>`;
+}
+/* lo que llegó de MP y se parece a algo ya anotado: no cuenta hasta que Demi dice si es lo mismo */
+function avisoDudas(){
+  const n=(S.mpDudas||[]).length;if(!n)return '';
+  return `<div class="alert mail"><div><div class="t">${n===1?'Un movimiento de Mercado Pago puede estar repetido':n+' movimientos de Mercado Pago pueden estar repetidos'}</div><div class="d">Se parece${n===1?'':'n'} a algo que ya anotaste. No lo${n===1?'':'s'} sumo hasta que me digas.</div></div><button class="btn small" data-act="dudas-mp">Revisar</button></div>`;
+}
+const dudaRef=c=>c.tipo==='mov'?S.movs.find(m=>m.id===c.id):c.tipo==='ing'?S.ingresos.find(i=>i.id===c.id):c.tipo==='fijo'?S.fijos.find(f=>f.id===c.id):c;
+function resolverDuda(mpId,mismo){
+  const d=(S.mpDudas||[]).find(x=>x.mpId===mpId);if(!d)return;
+  S.mpDudas=S.mpDudas.filter(x=>x!==d);const c=d.con,ref=dudaRef(c);
+  if(mismo&&ref&&(c.tipo==='mov'||c.tipo==='ing')){
+    /* queda lo anotado, con su categoría, y el monto exacto de MP */
+    ref.mpId=d.mpId;ref.monto=d.monto;
+    if(ref.ajuste||ref.origen==='ajuste'){ref.desc=d.desc;if(c.tipo==='mov'){ref.medio='mp';delete ref.ajuste}else ref.origen='mp'}
+  }else if(mismo&&ref){
+    /* el fijo o la tarjeta ya cuentan: el pago queda vinculado y no suma aparte */
+    S.movs.push({id:uid(),mpId:d.mpId,monto:d.monto,desc:d.desc,medio:'mp',fecha:d.fecha,pres:'-',pagoDe:c.id});
+  }else if(d.tipo==='gasto')S.movs.push({id:uid(),mpId:d.mpId,monto:d.monto,desc:d.desc,medio:'mp',fecha:d.fecha});
+  else S.ingresos.push({id:uid(),mpId:d.mpId,monto:d.monto,desc:d.desc,fecha:d.fecha,origen:'mp',destino:''});
+  save();
+}
+function sheetDudas(){
+  const ids=(S.mpDudas||[]).map(d=>d.mpId);if(!ids.length){toast('No hay nada para confirmar');return}
+  let i=0,hechos=0;
+  const paso=()=>{
+    const d=(S.mpDudas||[]).find(x=>x.mpId===ids[i]);
+    if(i>=ids.length){closeSheet();render();toast(hechos?'Listo':'Sin cambios');return}
+    if(!d){i++;return paso()}
+    const c=d.con;if(!dudaRef(c)){resolverDuda(d.mpId,false);hechos++;i++;return paso()} // lo anotado ya no está: no hay con qué repetirse
+    const ing=d.tipo==='ingreso',pago=c.tipo==='fijo'||c.tipo==='card';
+    const fila=(t,x)=>`<div class="row" style="cursor:default"><span class="main"><span class="meta">${t}</span><span class="name">${esc(x.desc||(ing?'Ingreso':'Gasto'))}</span><span class="meta">${fechaCorta(x.fecha)}</span></span><span class="amt num">${ars(x.monto)}</span></div>`;
+    openSheet(`¿Es el mismo ${ing?'ingreso':'gasto'}?${ids.length>1?` (${i+1} de ${ids.length})`:''}`,`
+      <div class="list">${fila('Llegó de Mercado Pago',d)}${fila(pago?'Ya está pagado en Wolet':'Ya está anotado en Wolet',c)}</div>
+      <div class="btn-row"><button class="btn ghost" data-duda="0">Son distintos</button><button class="btn" data-duda="1">Es el mismo</button></div>
+      <button class="btn ghost" data-duda="">Decidir después</button>
+      <p class="hint" style="margin:0">Si es el mismo, cuenta una sola vez${pago?'':' y queda con tu categoría y el monto exacto de Mercado Pago'}.</p>`,root=>{
+      root.querySelectorAll('[data-duda]').forEach(b=>b.onclick=()=>{const v=b.dataset.duda;if(v){resolverDuda(d.mpId,v==='1');hechos++}i++;paso()});
+    });
+  };
+  paso();
 }
 /* gastos sin categoría de este mes y el anterior: la app los pregunta al entrar */
 function sinAsignar(){const seen=new Set();const out=[];[mkNow(),mkAdd(mkNow(),-1)].forEach(k=>{const pm=presMes(k);

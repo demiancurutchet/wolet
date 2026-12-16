@@ -7,7 +7,7 @@ const MP=require('./_mp');
 const PROYECTO='wolet-286e2';
 const UID=process.env.WOLET_UID||'hu94To2FqihWP7pDZoISCGwFHt12';
 const DOC=`https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents/users/${UID}`;
-const VERSION='1.1.0';
+const VERSION='1.2.0';
 
 /* ---------- auth ---------- */
 let certs={exp:0,keys:{}};
@@ -78,7 +78,7 @@ const ACCIONES={
         ...(tarjetas?{}:{aviso:'No tengo la foto de las tarjetas para ese mes: abrí Wolet una vez para que se actualice.'})}}
   },
   presupuesto:{
-    desc:'Presupuesto por categoría del mes: presupuesto (incluye ingresos sumados), gastado, por pagar y disponible; saldo de Mercado Pago contra lo disponible si se puede leer; gastos e ingresos sin asignar. Cuenta Mercado Pago, débito, efectivo y gastos fijos; la tarjeta de crédito no.',
+    desc:'Presupuesto por categoría del mes: presupuesto (incluye ingresos sumados), gastado, por pagar y disponible; saldo de Mercado Pago contra lo disponible si se puede leer; gastos e ingresos sin asignar, y posibles duplicados que Demi tiene que confirmar en la app (no están sumados). Cuenta Mercado Pago, débito, efectivo y gastos fijos; la tarjeta de crédito no.',
     props:{mes:{type:'string',description:'AAAA-MM. Por defecto, el mes actual.'}},
     async run(a){const {S}=await leer();return C.presupuestoMes(S,mesDe(a))}
   },
@@ -128,10 +128,10 @@ const ACCIONES={
         return {ok:true,monto:m,descripcion:ing.desc,fecha:ing.fecha,destino:p?p.nombre:destino==='total'?'total del mes':destino==='-'?'no suma':'sin asignar'}})}
   },
   sincronizar_mp:{
-    desc:'Trae ya los pagos e ingresos nuevos de Mercado Pago y el saldo (si MP lo permite). Wolet también lo hace solo cada pocos minutos.',
+    desc:'Trae ya los pagos e ingresos nuevos de Mercado Pago y el saldo (si MP lo permite). Wolet también lo hace solo cada pocos minutos. Lo que parece repetido no se suma: Demi lo confirma en la app.',
     props:{},
     async run(){const {S}=await leer();const r=await MP.traer(MP.desdeDe(S));const ahora=new Date().toISOString();
-      return modificar(S2=>{const x=MP.aplicar(S2,r,ahora);const out={ok:true,gastos_nuevos:x.gastos_nuevos,ingresos_nuevos:x.ingresos_nuevos,saldo_mp:r.saldo,...(r.aviso?{aviso:r.aviso}:{})};if(!x.cambio)out.__sinCambios=true;return out})}
+      return modificar((S2,snap)=>{const x=MP.aplicar(S2,r,ahora,snap);const out={ok:true,gastos_nuevos:x.gastos_nuevos,ingresos_nuevos:x.ingresos_nuevos,posibles_duplicados:x.dudas_nuevas,saldo_mp:r.saldo,...(r.aviso?{aviso:r.aviso}:{})};if(!x.cambio)out.__sinCambios=true;return out})}
   },
   diagnostico_mp:{
     desc:'Diagnóstico temporal: prueba qué reportes de movimientos de Mercado Pago se pueden leer (transferencias, retiros y saldo). No cambia nada en Wolet.',

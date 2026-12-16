@@ -16,7 +16,7 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sli
 
 function normalizar(S){
   S.fijos=S.fijos||[];S.tarjetas=S.tarjetas||[];S.mes=S.mes||{};S.pagados=S.pagados||{};S.pagFecha=S.pagFecha||{};
-  S.movs=S.movs||[];S.ingresos=S.ingresos||[];S.presReglas=S.presReglas||{};S.pres=S.pres||[];S.tc=S.tc||1;
+  S.movs=S.movs||[];S.ingresos=S.ingresos||[];S.mpDudas=S.mpDudas||[];S.presReglas=S.presReglas||{};S.pres=S.pres||[];S.tc=S.tc||1;
   return S;
 }
 const enTarjeta=(S,f)=>S.tarjetas.some(t=>t.id===f.medio);
@@ -93,7 +93,8 @@ function presupuestoMes(S,key){
   const disp=cats.reduce((a,c)=>a+Math.max(0,c.disponible),0)+libre;
   const saldo=S.mpSaldo&&key===mkNow()?{saldo_mp:Math.round(S.mpSaldo.monto),saldo_fecha:S.mpSaldo.fecha,diferencia:Math.round(S.mpSaldo.monto-disp)}:{};
   return {mes:key,total:Math.round(total),gastado:Math.round(g),por_pagar:Math.round(pe),disponible:Math.round(total-g-pe),disponible_en_categorias:Math.round(disp),...saldo,
-    ingresos_libres:Math.round(libre),categorias:cats,sin_categoria:sin.map(m=>({descripcion:m.desc,monto:Math.round(m.ars)})),ingresos_sin_asignar:ingSin.map(i=>({descripcion:i.desc,monto:Math.round(i.monto),fecha:i.fecha}))};
+    ingresos_libres:Math.round(libre),categorias:cats,sin_categoria:sin.map(m=>({descripcion:m.desc,monto:Math.round(m.ars)})),ingresos_sin_asignar:ingSin.map(i=>({descripcion:i.desc,monto:Math.round(i.monto),fecha:i.fecha})),
+    posibles_duplicados:(S.mpDudas||[]).filter(d=>d.fecha.slice(0,7)===key).map(d=>({tipo:d.tipo,descripcion:d.desc,monto:Math.round(d.monto),fecha:d.fecha,se_parece_a:d.con.desc}))};
 }
 
 /* busca un fijo o tarjeta por id o por nombre (exacto, después parcial) */
