@@ -246,7 +246,7 @@ details.more .tbl-wrap{margin-top:10px}
 .sheet-head h2{font-size:24px;letter-spacing:-.03em}
 .grab{width:36px;height:4px;border-radius:9px;background:color-mix(in srgb,var(--muted) 40%,transparent);margin:0 auto 4px}
 .sheet-head{display:flex;justify-content:space-between;align-items:center}
-.x{background:var(--surface);border:0;width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1}
+.x{display:grid;place-items:center;color:var(--ink);background:var(--surface);border:0;width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1}
 
 /* tab bar: dock flotante */
 .tabbar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;padding-inline:max(14px,env(safe-area-inset-left,0px));pointer-events:none}
@@ -286,7 +286,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.6.0'; // 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.6.1'; // 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -614,7 +614,7 @@ function fijosFuera(){const key=mkNow();return conceptos(key).reduce((a,f)=>a+ar
 function fijosLine(){
   const r=resumenMes(mkNow());if(!r.n)return '';
   return `<button class="card" data-go="fijos" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
-    <span><span class="eyebrow">Gastos de ${MESES_L[today().getMonth()]}</span><br>${r.np<r.n?`<span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(r.falta)}</span> <span class="muted">por pagar · ${r.n-r.np} de ${r.n}</span>`:`<span style="font-family:var(--f-display);font-size:20px;font-weight:700;color:var(--ok)">Todo pagado</span>`}</span><span class="muted" aria-hidden="true">›</span></button>`;
+    <span><span class="eyebrow">Gastos de ${MESES_L[today().getMonth()]}</span><br>${r.np<r.n?`<span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(r.falta)}</span> <span class="muted">por pagar · ${r.n-r.np} de ${r.n}</span>`:`<span style="font-family:var(--f-display);font-size:20px;font-weight:700;color:var(--ok)">Todo pagado</span>`}</span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
 }
 const fechaCorta=s=>s?fmtD(parseD(s)):'';
 function vFijos(){
@@ -630,7 +630,7 @@ function vFijos(){
     ${i.f.moneda==='USD'?'<span class="chip usd">USD</span>':''}<span class="amt num">${money(i.monto,i.f.moneda)}</span></button></div>`;
   const dif=prev.total?r.total-prev.total:0;
   return `${header('Gastos del mes')}${ejemploBanner()}
-  <div class="mesnav"><button class="x" data-mes="-1" aria-label="Mes anterior">‹</button><strong>${mkLabel(key)}</strong><button class="x" data-mes="1" aria-label="Mes siguiente">›</button>${key!==mkNow()?'<button class="linkbtn" data-mes="0">Ir a este mes</button>':''}</div>
+  <div class="mesnav"><button class="x" data-mes="-1" aria-label="Mes anterior"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><strong>${mkLabel(key)}</strong><button class="x" data-mes="1" aria-label="Mes siguiente"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${key!==mkNow()?'<button class="linkbtn" data-mes="0">Ir a este mes</button>':''}</div>
   <section class="slab"><div class="eyebrow">${r.np} de ${r.n} pagados</div>
     <div><div class="big num">${ars(r.falta)}</div><div class="usdline" style="margin-top:8px"><span>${r.n&&r.np===r.n?'Ya pagaste todo el mes':'falta pagar'}</span></div></div>
     <div class="split"><div><span>Total del mes</span><strong class="num">${ars(r.total)}</strong></div><div><span>Pagado</span><strong class="num">${ars(r.pagado)}</strong></div><div><span>${mkLabel(mkAdd(key,-1))}</span><strong class="num">${prev.total?ars(prev.total):'—'}</strong></div></div>
@@ -894,7 +894,7 @@ function deliveryLine(){
   const l=deliveryPor(0);const tot=l.reduce((a,c)=>a+montoAr(c),0);
   if(!l.length&&!deliveryPor(-1).length)return '';
   return `<button class="card" data-go="hormiga" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
-    <span><span class="eyebrow">Delivery en este resumen</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(tot)}</span> <span class="muted">· ${l.length} pedido${l.length===1?'':'s'}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+    <span><span class="eyebrow">Delivery en este resumen</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(tot)}</span> <span class="muted">· ${l.length} pedido${l.length===1?'':'s'}</span></span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
 }
 function vHormiga(){
   const t0=S.tarjetas[0];
@@ -951,7 +951,7 @@ const IC={
  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'};
 function renderTabs(){
   const b=(id,l)=>`<button data-tab="${id}" ${tab===id?'aria-current="page"':''}>${IC[id]}${l}</button>`;
-  document.getElementById('tabs').innerHTML=b('inicio','Resumen')+b('compras','Compras')+`<button class="add" data-act="nueva-compra" aria-label="Cargar compra"><span class="plus">+</span></button>`+b('pres','Presupuesto')+b('fijos','Fijos');
+  document.getElementById('tabs').innerHTML=b('inicio','Resumen')+b('compras','Compras')+`<button class="add" data-act="nueva-compra" aria-label="Cargar compra"><span class="plus"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>`+b('pres','Presupuesto')+b('fijos','Fijos');
 }
 
 /* ---------- interacción ---------- */
@@ -1034,7 +1034,7 @@ function cargarEjemplo(){
 /* ---------- sheets ---------- */
 const layer=document.getElementById('layer');
 function openSheet(title,body,onMount){
-  layer.innerHTML=`<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-inner"><div class="grab"></div><div class="sheet-head"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Cerrar">×</button></div>${body}</div></div>`;
+  layer.innerHTML=`<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-inner"><div class="grab"></div><div class="sheet-head"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${body}</div></div>`;
   layer.querySelectorAll('[data-close]').forEach(e=>e.onclick=closeSheet);
   document.documentElement.classList.add('modal-open');
   onMount&&onMount(layer.querySelector('.sheet'));
@@ -1206,7 +1206,7 @@ function aplicarPres(item,pf,txt){if(!pf.touched())return;const v=pf.val();if(v)
 function presLine(){
   if(!(S.pres||[]).length)return '';const pm=presMes(mkNow());if(!pm.total)return '';
   return `<button class="card" data-go="pres" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
-    <span><span class="eyebrow">Presupuesto de ${MESES_L[today().getMonth()]}</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700;${pm.queda<0?'color:var(--bad)':''}">${ars(Math.abs(pm.queda))}</span> <span class="muted">${pm.queda<0?'pasado':'disponible'}${pm.pasadas.length?` · ${pm.pasadas.length} categoría${pm.pasadas.length===1?'':'s'} pasada${pm.pasadas.length===1?'':'s'}`:''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+    <span><span class="eyebrow">Presupuesto de ${MESES_L[today().getMonth()]}</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700;${pm.queda<0?'color:var(--bad)':''}">${ars(Math.abs(pm.queda))}</span> <span class="muted">${pm.queda<0?'pasado':'disponible'}${pm.pasadas.length?` · ${pm.pasadas.length} categoría${pm.pasadas.length===1?'':'s'} pasada${pm.pasadas.length===1?'':'s'}`:''}</span></span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
 }
 function heroDinero(pm){
   const est=pm.key===mkNow()?saldoEstimado():null;const libre=est!=null?est-pm.disponible:null;
@@ -1236,7 +1236,7 @@ function vPres(){
       <span class="amt num">${m?(over?`<span style="color:var(--bad)">+${ars(-c.queda)}</span><div class="meta">pasado</div>`:`${ars(c.queda)}<div class="meta">disponible</div>`):''}</span></button>`};
   const filaMov=m=>`<button class="row" data-movref="${m.tipo}:${m.ref.id}"><span class="main"><span class="name">${esc(m.desc)}</span><span class="meta">${m.fecha?fechaCorta(m.fecha)+' · ':''}${esc(m.det||'')}</span></span><span class="amt num">${ars(m.ars)}</span></button>`;
   return `${header('Presupuesto')}${ejemploBanner()}
-  <div class="mesnav"><button class="x" data-mes="-1" aria-label="Mes anterior">‹</button><strong>${mkLabel(key)}</strong><button class="x" data-mes="1" aria-label="Mes siguiente">›</button>${key!==mkNow()?'<button class="linkbtn" data-mes="0">Ir a este mes</button>':''}</div>
+  <div class="mesnav"><button class="x" data-mes="-1" aria-label="Mes anterior"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><strong>${mkLabel(key)}</strong><button class="x" data-mes="1" aria-label="Mes siguiente"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${key!==mkNow()?'<button class="linkbtn" data-mes="0">Ir a este mes</button>':''}</div>
   ${heroDinero(pm)}
   ${avisoSinAsignar()}
   ${pm.pasadas.map(c=>`<div class="alert soon"><div><div class="t">Te pasaste en ${esc(c.p.nombre)}</div><div class="d num">${ars(-c.queda)} arriba de ${ars(c.monto)}</div></div><button class="btn small" data-act="reasignar" data-id="${c.p.id}">Reasignar</button></div>`).join('')}
