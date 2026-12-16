@@ -285,7 +285,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.3.0'; // 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.4.0'; // 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -317,13 +317,36 @@ window.APP={
   state:()=>JSON.stringify(S),
   setMode(m,email){window.APP.email=email||window.APP.email||'';if(m===mode)return;mode=m;document.querySelectorAll('.sync').forEach(e=>e.textContent=syncTxt())},
   render:()=>render(),
-  ready:()=>revisarSeed(),
+  ready:()=>{revisarSeed();correrAccion()},
+  snap:()=>{try{return snapTarjetas()}catch(e){return ''}},
   buzon:items=>{
     const viejo=resumenViejo;
     items.filter(viejo).forEach(b=>window.cloudBuzonDel&&window.cloudBuzonDel(b.id));
     buzon=items.filter(b=>!viejo(b)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));render()}
 };
 let buzon=[];
+/* ---------- links de acción: #accion=pagar-fijos | reservas-mp | anotar-gasto(&monto=&desc=) | presupuesto ---------- */
+let accionPend=null;
+function leerAccion(){
+  const h=location.hash;if(!h.startsWith('#accion='))return;
+  const q=new URLSearchParams(h.slice(1));accionPend={accion:q.get('accion'),monto:q.get('monto')||'',desc:q.get('desc')||''};
+  try{sessionStorage.setItem('wolet-accion',JSON.stringify(accionPend))}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+leerAccion();if(!accionPend){try{accionPend=JSON.parse(sessionStorage.getItem('wolet-accion')||'null')}catch(e){}}
+window.addEventListener('hashchange',()=>{leerAccion();correrAccion()});
+function correrAccion(){
+  if(!accionPend||!window.cloudSave)return;const a=accionPend;accionPend=null;try{sessionStorage.removeItem('wolet-accion')}catch(e){}
+  if(document.getElementById('layer')&&document.querySelector('.sheet'))closeSheet();
+  mesSel=null;window.scrollTo(0,0);
+  if(a.accion==='pagar-fijos'){tab='fijos';render();return sheetPagarFijos()}
+  if(a.accion==='reservas-mp'){tab='fijos';render();return sheetPromptMP()}
+  if(a.accion==='anotar-gasto'){tab='pres';render();return sheetMov(null,{monto:a.monto?parseMonto(a.monto):'',desc:a.desc})}
+  if(a.accion==='presupuesto'){tab='pres';render();return}
+  toast('No conozco la acción "'+a.accion+'"');
+}
+/* foto de las tarjetas para el conector (los montos estimados se calculan acá) */
+function snapTarjetas(){const meses={};[mkNow(),mkAdd(mkNow(),1)].forEach(key=>{meses[key]=resumenMes(key).cards.map(c=>({kk:c.kk,tarjeta:c.t.nombre,ars:Math.round(c.ars*100)/100,usd:c.usd||0,vence:iso(c.vence),real:!!c.real,k:c.k}))});return JSON.stringify({tc:S.tc,meses})}
 
 /* ---------- fechas y resúmenes ---------- */
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
@@ -614,7 +637,7 @@ function vFijos(){
   </section>
   ${notas.length?`<section class="notas"><div class="t">Tus notas <span style="text-transform:none;letter-spacing:0;font-weight:500;opacity:.8">· siguen todos los meses hasta que las borres</span></div>${notas.map(n=>`<button class="nota" ${n.attr}><b>${esc(n.nombre)}:</b> ${esc(n.obs)}</button>`).join('')}</section>`:''}
   ${r.cards.length?`<section class="sec"><div class="sec-head"><h2>Tarjetas</h2></div><div class="list">${r.cards.map(filaCard).join('')}</div></section>`:''}
-  <button class="btn ghost" data-act="prompt-mp">Generar prompt para reservas MP</button>
+  <div class="btn-row"><button class="btn" data-act="pagar-fijos">Pagar fijos</button><button class="btn ghost" data-act="prompt-mp">Prompt para reservas MP</button></div>
   <section class="sec"><div class="sec-head"><h2>Gastos</h2><button class="btn small ghost" data-act="nuevo-fijo">+ Gasto</button></div>
     <div class="list">${r.items.length?r.items.map(fila).join(''):'<div class="empty">Cargá alquiler, expensas, servicios…</div>'}</div>
     <p class="hint" style="margin:0">Tocá el círculo cuando lo pagás. Tocá el gasto para cambiar el monto de este mes, poner la fecha de pago o dejarte una nota. El día 1 arranca el mes nuevo con los mismos montos, sin pagar.</p></section>
@@ -665,11 +688,13 @@ function reservaDe(f){
 }
 const ALIAS_MP={'Weed':['Wid','Weed'],'Terapia':['Psico','Psicóloga','Terapia'],'Servicios':['Gas, agua y luz','Servicios'],'Carne y verdura':['Carne','Verdulería'],'Supermercado':['Súper','Super'],'Fútbol':['Futbol'],'SUBE':['Transporte']};
 const fmtMP=n=>'$'+nf.format(Math.round(n));
-function lineasMP(key){
-  const r=resumenMes(key);const g=new Map();
-  r.items.filter(i=>!i.pag&&i.ars>0).forEach(i=>{const nom=reservaDe(i.f);const x=g.get(nom)||{reserva:nom,monto:0,de:[]};x.monto+=i.ars;x.de.push(i.f.nombre);g.set(nom,x)});
+function lineasMP(key){const r=resumenMes(key);return lineasDe(r.items.filter(i=>!i.pag),r.cards.filter(c=>!c.pag))}
+/* agrupa gastos (items {f,ars}) y tarjetas por reserva de MP */
+function lineasDe(items,cards){
+  const g=new Map();
+  items.filter(i=>i.ars>0).forEach(i=>{const nom=reservaDe(i.f);const x=g.get(nom)||{reserva:nom,monto:0,de:[]};x.monto+=i.ars;x.de.push(i.f.nombre);g.set(nom,x)});
   const out=[...g.values()].map(x=>({...x,tipo:'gasto',on:true}));
-  r.cards.filter(c=>!c.pag&&c.ars>0).forEach(c=>out.push({reserva:'Tarjeta '+c.t.nombre.replace(/\s*\d{4}$/,''),monto:c.ars,de:['Resumen de '+MESES_L[(c.k%12+12)%12]+(c.real?'':' (estimado)')],tipo:'tarjeta',on:true}));
+  cards.filter(c=>c.ars>0).forEach(c=>out.push({reserva:'Tarjeta '+c.t.nombre.replace(/\s*\d{4}$/,''),monto:c.ars,de:['Resumen de '+MESES_L[(c.k%12+12)%12]+(c.real?'':' (estimado)')],tipo:'tarjeta',on:true}));
   return out;
 }
 function textoPromptMP(key,lineas,modo){
@@ -702,6 +727,45 @@ function sheetPromptMP(){
     root.querySelectorAll('input[type=checkbox][data-i]').forEach(cb=>cb.onchange=()=>{lineas[cb.dataset.i].on=cb.checked;upd()});
     wireSeg(root,()=>{modo=segVal(root,'mpmodo');upd()});upd();
     root.querySelector('#mp-copy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Prompt copiado')).catch(()=>{ta.focus();ta.select();toast('Seleccioné el texto: copialo con Copiar')})};
+  });
+}
+/* ---------- flujo "Pagar fijos": elegir, corregir montos, prompt de reservas y marcar pagado ---------- */
+function sheetPagarFijos(){
+  const key=mesSel||mkNow();const r=resumenMes(key);
+  const lista=[...r.items.filter(i=>!i.pag).map(i=>({tipo:'fijo',f:i.f,nombre:i.f.nombre,moneda:i.f.moneda,monto:i.monto,on:i.ars>0})),
+    ...r.cards.filter(c=>!c.pag).map(c=>({tipo:'tarjeta',c,nombre:c.t.nombre,moneda:'ARS',monto:c.ars,on:c.ars>0||c.usd>0}))];
+  if(!lista.length){toast('Ya pagaste todo '+mkMes(key));return}
+  const arsDe=x=>x.moneda==='USD'?x.monto*S.tc:x.monto;
+  let modo='sumar';
+  openSheet('Pagar fijos',`
+    <p class="muted" style="margin:0">Lo que falta pagar de <b>${mkLabel(key)}</b>. Elegí qué pagás ahora y corregí el monto si cambió este mes.</p>
+    <div class="list">${lista.map((x,i)=>`<div class="row" style="gap:10px">
+      <input type="checkbox" id="pf-${i}" data-i="${i}" ${x.on?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--accent)">
+      <label class="main" for="pf-${i}" style="cursor:pointer"><span class="name">${esc(x.nombre)}</span><span class="meta">${x.tipo==='tarjeta'?`${x.c.real?'Resumen':'Estimado'} · vence ${fmtD(x.c.vence)}${x.c.usd?' · + '+usd(x.c.usd):''}`:`Reserva ${esc(reservaDe(x.f))}${x.moneda==='USD'?' · en US$':''}`}</span></label>
+      ${x.tipo==='fijo'?`<input class="inp num" data-m="${i}" inputmode="decimal" value="${Math.round(x.monto*100)/100}" aria-label="Monto de ${esc(x.nombre)}" style="width:118px;flex:none;text-align:right;padding:8px 10px;font-size:15px">`:`<span class="amt num">${ars(x.monto)}</span>`}
+    </div>`).join('')}</div>
+    <div class="kv" style="padding:0 4px"><span>Total elegido</span><b class="num" id="pf-tot"></b></div>
+    <button class="btn ghost" id="pf-gen">Generar prompt de reservas</button>
+    <div id="pf-box" class="stack" hidden>
+      <div class="field"><span class="flabel">Si la reserva ya tiene plata</span>${segBtns('mpmodo',[['sumar','Sumar el monto igual'],['completar','Sumar solo lo que falta']],'sumar')}</div>
+      <textarea class="inp" id="pf-txt" rows="11" readonly style="font-size:14px;line-height:1.45"></textarea>
+      <button class="btn ghost" id="pf-copy">Copiar prompt</button>
+    </div>
+    <button class="btn" id="pf-ok">Ya los pagué: marcar como pagados</button>
+    <p class="hint" style="margin:0">Wolet no mueve plata: pagás vos y acá queda registrado con la fecha de hoy. Si cambiás un monto, se guarda para este mes y los siguientes.</p>`,root=>{
+    const elegidos=()=>lista.filter(x=>x.on);
+    const tot=()=>{root.querySelector('#pf-tot').textContent=ars(elegidos().reduce((a,x)=>a+arsDe(x),0))};
+    const txt=()=>{const e=elegidos();root.querySelector('#pf-txt').value=e.length?textoPromptMP(key,lineasDe(e.filter(x=>x.tipo==='fijo').map(x=>({f:x.f,ars:arsDe(x)})),e.filter(x=>x.tipo==='tarjeta').map(x=>x.c)),modo):'Elegí al menos uno.'};
+    const guardarMontos=()=>{lista.forEach(x=>{if(x.tipo==='fijo'&&Math.abs(x.monto-montoMes(x.f,key))>0.004)setReg(key,x.f.id,{monto:x.monto})})};
+    root.querySelectorAll('input[type=checkbox][data-i]').forEach(cb=>cb.onchange=()=>{lista[cb.dataset.i].on=cb.checked;tot();txt()});
+    root.querySelectorAll('[data-m]').forEach(inp=>inp.addEventListener('input',()=>{const v=parseMonto(inp.value);lista[inp.dataset.m].monto=v||0;tot();txt()}));
+    wireSeg(root,()=>{modo=segVal(root,'mpmodo');txt()});tot();
+    root.querySelector('#pf-gen').onclick=()=>{guardarMontos();save();root.querySelector('#pf-box').hidden=false;txt();root.querySelector('#pf-gen').hidden=true};
+    root.querySelector('#pf-copy').onclick=()=>{const ta=root.querySelector('#pf-txt');(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Prompt copiado')).catch(()=>{ta.focus();ta.select();toast('Seleccioné el texto: copialo')})};
+    root.querySelector('#pf-ok').onclick=()=>{const e=elegidos();if(!e.length){toast('Elegí al menos uno');return}
+      guardarMontos();const hoy=iso(today());S.pagFecha=S.pagFecha||{};
+      e.forEach(x=>{if(x.tipo==='fijo')setReg(key,x.f.id,{pag:true,fecha:hoy});else{S.pagados[x.c.kk]=true;S.pagFecha[x.c.kk]=hoy}});
+      save();closeSheet();render();toast(`Listo: ${e.length} marcado${e.length===1?'':'s'} como pagado${e.length===1?'':'s'}`)};
   });
 }
 function sheetPagoTarjeta(kk){
@@ -942,6 +1006,7 @@ function act(a,el){
   if(a==='nueva-pres')return sheetPres();
   if(a==='extra-aguinaldo'){const d=today();const m=Number(el.dataset.m);let y=d.getFullYear();if(mk(y,m-1)<mkNow())y++;return sheetExtra(null,{nombre:'Aguinaldo',mes:mk(y,m-1),ingreso:Math.round((S.ingreso||0)/2)})}
   if(a==='prompt-mp')return sheetPromptMP();
+  if(a==='pagar-fijos')return sheetPagarFijos();
   if(a==='subir-pdf')return elegirPdf();
   if(a==='salir'){window.cloudSignOut&&window.cloudSignOut();return}
   if(a==='exportar'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Respaldo copiado')).catch(()=>toast('No se pudo copiar'));return}
@@ -1554,13 +1619,15 @@ onAuthStateChanged(auth,user=>{
   if(!user){window.cloudSave=null;shell.hidden=true;login.hidden=false;return}
   login.hidden=true;shell.hidden=false;
   const ref=doc(db,'users',user.uid);
-  window.cloudSave=json=>{lastJson=json;return setDoc(ref,{json,updatedAt:new Date().toISOString()})};
+  let remoteSnap='';
+  window.cloudSave=json=>{lastJson=json;const snap=window.APP.snap();remoteSnap=snap;return setDoc(ref,{json,snap,updatedAt:new Date().toISOString()})};
   unsub=onSnapshot(ref,{includeMetadataChanges:true},snap=>{
     const json=snap.exists()?snap.data().json:null;
     window.APP.setMode(snap.metadata.hasPendingWrites?(navigator.onLine?'saving':'local'):snap.metadata.fromCache?'local':'db',user.email);
     if(json&&json!==lastJson&&json!==window.APP.state()){lastJson=json;window.APP.load(json)}
     if(!json)window.APP.render();
-    if(!snap.metadata.fromCache)window.APP.ready();
+    if(snap.exists())remoteSnap=snap.data().snap||'';
+    if(!snap.metadata.fromCache){window.APP.ready();const s=window.APP.snap();if(json&&s&&s!==remoteSnap){remoteSnap=s;setDoc(ref,{snap:s},{merge:true}).catch(()=>{})}}
   },err=>{msg.textContent='Esta cuenta no tiene acceso.';signOut(auth)});
   // resúmenes que llegan por mail (los deja el script de Gmail)
   window.cloudBuzonDel=id=>deleteDoc(doc(db,'buzon',id));
