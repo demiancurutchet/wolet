@@ -3,15 +3,28 @@
 // Firebase: cuenta de servicio en FIREBASE_SA (JSON completo). Ninguna clave vive en el repo.
 const crypto=require('crypto');
 const C=require('./_core');
+const MP=require('./_mp');
 const PROYECTO='wolet-286e2';
 const UID=process.env.WOLET_UID||'hu94To2FqihWP7pDZoISCGwFHt12';
 const DOC=`https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents/users/${UID}`;
-const VERSION='1.0.0';
+const VERSION='1.1.0';
 
 /* ---------- auth ---------- */
-function autorizado(req){
-  const key=process.env.WOLET_API_KEY||'';if(key.length<24)return null;
-  const h=String(req.headers.authorization||'');const dado=(h.startsWith('Bearer ')?h.slice(7):'')||String((req.query&&req.query.k)||'');
+let certs={exp:0,keys:{}};
+async function idTokenValido(tok){
+  try{
+    const [h,p,sig]=tok.split('.');const head=JSON.parse(Buffer.from(h,'base64url'));const pay=JSON.parse(Buffer.from(p,'base64url'));
+    if(Date.now()>certs.exp){const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');const m=(r.headers.get('cache-control')||'').match(/max-age=(\d+)/);certs={keys:await r.json(),exp:Date.now()+(m?+m[1]*1000:3600e3)}}
+    const cert=certs.keys[head.kid];if(!cert||head.alg!=='RS256')return false;
+    const firma=crypto.verify('RSA-SHA256',Buffer.from(h+'.'+p),crypto.createPublicKey(cert),Buffer.from(sig,'base64url'));
+    const now=Date.now()/1000;
+    return firma&&pay.aud===PROYECTO&&pay.iss==='https://securetoken.google.com/'+PROYECTO&&pay.exp>now&&pay.iat<=now+300&&pay.sub===UID;
+  }catch(e){return false}
+}
+async function autorizado(req){
+  const h=String(req.headers.authorization||'');
+  if(h.startsWith('Firebase '))return idTokenValido(h.slice(9));
+  const key=process.env.WOLET_API_KEY||'';if(key.length<24)return null;const dado=(h.startsWith('Bearer ')?h.slice(7):'')||String((req.query&&req.query.k)||'');
   const a=Buffer.from(dado),b=Buffer.from(key);
   return a.length===b.length&&crypto.timingSafeEqual(a,b);
 }
@@ -40,6 +53,7 @@ async function leer(){
 async function modificar(fn){
   for(let i=0;i<4;i++){
     const {S,snap,updateTime}=await leer();const res=fn(S,snap);
+    if(res&&res.__sinCambios){delete res.__sinCambios;return res}
     const u=DOC+'?updateMask.fieldPaths=json&updateMask.fieldPaths=updatedAt&currentDocument.updateTime='+encodeURIComponent(updateTime);
     const r=await fetch(u,{method:'PATCH',headers:{authorization:'Bearer '+await googleToken(),'content-type':'application/json'},
       body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(S)},updatedAt:{stringValue:new Date().toISOString()}}})});
@@ -55,7 +69,7 @@ const sinF=l=>l.map(({f,...x})=>x);
 const MEDIOS={mp:'mp',mercadopago:'mp','mercado pago':'mp',debito:'debito','débito':'debito',efectivo:'efectivo'};
 const ACCIONES={
   resumen_mes:{
-    desc:'Gastos del mes en Wolet: fijos (pagados y pendientes, con monto y reserva de MP) y tarjetas por vencer, con totales. Usalo para "¿cuánto me falta pagar?".',
+    desc:'Gastos del mes en Wolet: fijos (pagados y pendientes, con monto) y tarjetas por vencer, con totales. Usalo para "¿cuánto me falta pagar?".',
     props:{mes:{type:'string',description:'AAAA-MM. Por defecto, el mes actual (hora de Buenos Aires).'}},
     async run(a){const key=mesDe(a);const {S,snap}=await leer();const fijos=C.fijosMes(S,key);const tarjetas=C.tarjetasMes(S,snap,key);
       const pend=[...fijos.filter(x=>!x.pagado),...(tarjetas||[]).filter(x=>!x.pagado)];
@@ -63,7 +77,7 @@ const ACCIONES={
         ...(tarjetas?{}:{aviso:'No tengo la foto de las tarjetas para ese mes: abrí Wolet una vez para que se actualice.'})}}
   },
   presupuesto:{
-    desc:'Presupuesto por categoría del mes (las mismas que las reservas de MP): presupuesto, gastado, por pagar y disponible. Cuenta Mercado Pago, débito, efectivo y gastos fijos; la tarjeta de crédito no.',
+    desc:'Presupuesto por categoría del mes: presupuesto (incluye ingresos sumados), gastado, por pagar y disponible; saldo de Mercado Pago contra lo disponible si se puede leer; gastos e ingresos sin asignar. Cuenta Mercado Pago, débito, efectivo y gastos fijos; la tarjeta de crédito no.',
     props:{mes:{type:'string',description:'AAAA-MM. Por defecto, el mes actual.'}},
     async run(a){const {S}=await leer();return C.presupuestoMes(S,mesDe(a))}
   },
@@ -99,10 +113,31 @@ const ACCIONES={
         return {ok:true,monto:m,descripcion:desc,medio,fecha:mov.fecha,categoria:p?p.nombre:null,disponible_categoria:est?est.disponible:null,
           ...(p?{}:{aviso:'Quedó sin categoría: Wolet le va a preguntar a Demi cuando abra la app.'})}})}
   },
+  anotar_ingreso:{
+    desc:'Anota un ingreso (transferencia, cobro, devolución). Puede sumarse a una categoría (sube su disponible ese mes), al total del mes, o no sumar (plata que Demi se pasa a sí mismo). Si no se dice, queda sin asignar y Wolet le pregunta.',
+    props:{monto:{type:'number',description:'Monto en pesos.'},descripcion:{type:'string',description:'De quién o qué es.'},destino:{type:'string',description:'Nombre de una categoría, "total" o "no suma". Opcional.'},fecha:{type:'string',description:'AAAA-MM-DD. Por defecto, hoy.'}},
+    req:['monto','descripcion'],
+    async run(a){const m=Number(a.monto);if(!(m>0)){const e=new Error('monto inválido');e.usuario=true;throw e}
+      return modificar(S=>{let destino='';const d=C.normN(a.destino||'');
+        if(d==='total'||d==='altotal'||d==='totaldelmes')destino='total';
+        else if(d==='nosuma'||d==='no'||d==='nocuenta')destino='-';
+        else if(d){destino=C.resolver(S.pres.map(p=>({id:p.id,nombre:p.nombre})),a.destino,'categorías').id}
+        const ing={id:C.uid(),monto:m,desc:String(a.descripcion||'').trim(),fecha:a.fecha||C.hoyISO(),origen:'manual',destino};S.ingresos.push(ing);
+        const p=C.presById(S,destino);
+        return {ok:true,monto:m,descripcion:ing.desc,fecha:ing.fecha,destino:p?p.nombre:destino==='total'?'total del mes':destino==='-'?'no suma':'sin asignar'}})}
+  },
+  sincronizar_mp:{
+    desc:'Trae ya los pagos e ingresos nuevos de Mercado Pago y el saldo (si MP lo permite). Wolet también lo hace solo cada pocos minutos.',
+    props:{},
+    async run(){const {S}=await leer();const r=await MP.traer(MP.desdeDe(S));const ahora=new Date().toISOString();
+      return modificar(S2=>{const x=MP.aplicar(S2,r,ahora);const out={ok:true,gastos_nuevos:x.gastos_nuevos,ingresos_nuevos:x.ingresos_nuevos,saldo_mp:r.saldo,...(r.aviso?{aviso:r.aviso}:{})};if(!x.cambio)out.__sinCambios=true;return out})}
+  },
   prompt_reservas:{
+    oculta:true,
     desc:'Genera el prompt para el asistente de Mercado Pago que arma las reservas con lo que falta pagar del mes (o solo con los items indicados).',
     props:{mes:{type:'string',description:'AAAA-MM. Por defecto, el mes actual.'},items:{type:'array',items:{type:'string'},description:'Nombres o ids a incluir. Por defecto, todo lo pendiente.'},modo:{type:'string',enum:['sumar','completar'],description:'sumar (por defecto) o completar: sumar solo lo que falta para llegar al monto.'}},
-    async run(a){const key=mesDe(a);const {S,snap}=await leer();
+    async run(a){if(!a.forzar)return {deprecada:true,aviso:'Las reservas de Mercado Pago ya no se usan: el control es el presupuesto por categoría (wolet_presupuesto).'};
+      const key=mesDe(a);const {S,snap}=await leer();
       let fijos=C.fijosMes(S,key).filter(x=>!x.pagado);let cards=(C.tarjetasMes(S,snap,key)||[]).filter(x=>!x.pagado);
       if(Array.isArray(a.items)&&a.items.length){const todos=[...fijos.map(x=>({...x,tipo:'fijo'})),...cards.map(x=>({...x,tipo:'tarjeta'}))];
         const elegidos=a.items.map(q=>C.resolver(todos,q,'pendientes'));const ids=new Set(elegidos.map(x=>x.id));fijos=fijos.filter(x=>ids.has(x.id));cards=cards.filter(x=>ids.has(x.id))}
@@ -111,7 +146,7 @@ const ACCIONES={
       return {mes:key,total:Math.round(lineas.reduce((s,l)=>s+l.monto,0)),lineas:lineas.map(l=>({reserva:l.reserva,monto:Math.round(l.monto),de:l.de})),prompt:C.textoPromptMP(key,lineas,a.modo==='completar'?'completar':'sumar')}}
   }
 };
-const TOOLS=Object.entries(ACCIONES).map(([n,x])=>({name:'wolet_'+n,description:x.desc,inputSchema:{type:'object',properties:x.props,...(x.req?{required:x.req}:{}),additionalProperties:false}}));
+const TOOLS=Object.entries(ACCIONES).filter(([n,x])=>!x.oculta).map(([n,x])=>({name:'wolet_'+n,description:x.desc,inputSchema:{type:'object',properties:x.props,...(x.req?{required:x.req}:{}),additionalProperties:false}}));
 
 async function ejecutar(nombre,args){
   const x=ACCIONES[String(nombre||'').replace(/^wolet_/,'')];
@@ -138,14 +173,14 @@ async function rpc(m){
 
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  const ok=autorizado(req);const kl=(process.env.WOLET_API_KEY||'').length;
+  const ok=await autorizado(req);const kl=(process.env.WOLET_API_KEY||'').length;
   if(ok===null)return res.status(503).json({error:kl?`WOLET_API_KEY es muy corta (${kl} caracteres; tiene que tener 24 o más).`:'Falta WOLET_API_KEY en Vercel (Production) o todavía no se hizo un deploy después de cargarla.'});
   if(!ok)return res.status(401).json({error:'No autorizado'});
   if(!process.env.FIREBASE_SA)return res.status(503).json({error:'Falta FIREBASE_SA en Vercel.'});
   try{
     if(req.method==='GET'){ // prueba rápida en el navegador: ?k=…&accion=resumen_mes
       const acc=req.query.accion;if(!acc)return res.status(200).json({ok:true,servicio:'wolet',version:VERSION,acciones:Object.keys(ACCIONES)});
-      if(!['resumen_mes','presupuesto','prompt_reservas'].includes(acc))return res.status(405).json({error:'Por GET solo se puede leer'});
+      if(!['resumen_mes','presupuesto','sincronizar_mp'].includes(acc))return res.status(405).json({error:'Por GET solo se puede leer'});
       return res.status(200).json(await ejecutar(acc,{mes:req.query.mes}));
     }
     if(req.method!=='POST')return res.status(405).json({error:'Usá POST'});

@@ -16,7 +16,7 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sli
 
 function normalizar(S){
   S.fijos=S.fijos||[];S.tarjetas=S.tarjetas||[];S.mes=S.mes||{};S.pagados=S.pagados||{};S.pagFecha=S.pagFecha||{};
-  S.movs=S.movs||[];S.presReglas=S.presReglas||{};S.pres=S.pres||[];S.tc=S.tc||1;
+  S.movs=S.movs||[];S.ingresos=S.ingresos||[];S.presReglas=S.presReglas||{};S.pres=S.pres||[];S.tc=S.tc||1;
   return S;
 }
 const enTarjeta=(S,f)=>S.tarjetas.some(t=>t.id===f.medio);
@@ -27,7 +27,7 @@ const arsMes=(S,f,key)=>f.moneda==='USD'?montoMes(S,f,key)*S.tc:montoMes(S,f,key
 function setReg(S,key,id,patch){const m=S.mes[key]=S.mes[key]||{};m[id]=Object.assign({},m[id],patch)}
 
 function fijosMes(S,key){
-  return conceptos(S,key).map(f=>{const r=regMes(S,key,f.id)||{};return {id:f.id,nombre:f.nombre,monto:montoMes(S,f,key),moneda:f.moneda||'ARS',ars:Math.round(arsMes(S,f,key)),pagado:!!r.pag,fecha:r.fecha||null,reserva:reservaDe(f),medio:f.medio||null,f}});
+  return conceptos(S,key).map(f=>{const r=regMes(S,key,f.id)||{};return {id:f.id,nombre:f.nombre,monto:montoMes(S,f,key),moneda:f.moneda||'ARS',ars:Math.round(arsMes(S,f,key)),pagado:!!r.pag,fecha:r.fecha||null,medio:f.medio||null,f}});
 }
 function tarjetasMes(S,snap,key){
   const l=(snap&&snap.meses&&snap.meses[key])||null;if(!l)return null;
@@ -82,11 +82,18 @@ function presupuestoMes(S,key){
   const movs=[];
   conceptos(S,key).forEach(f=>{const r=regMes(S,key,f.id)||{};const a=arsMes(S,f,key);if(!a)return;movs.push({desc:f.nombre,ars:a,pres:presOf(S,f,f.nombre),pendiente:!r.pag})});
   S.movs.forEach(m=>{if(!m.fecha||m.fecha.slice(0,7)!==key)return;movs.push({desc:m.desc||'Gasto',ars:m.monto,pres:presOf(S,m,m.desc||''),pendiente:false})});
-  const cats=S.pres.map(p=>{const l=movs.filter(m=>m.pres===p.id);const gastado=l.filter(m=>!m.pendiente).reduce((a,m)=>a+m.ars,0);const pendiente=l.filter(m=>m.pendiente).reduce((a,m)=>a+m.ars,0);const monto=(p.monto||0)+presAj(S,key,p.id);
-    return {categoria:p.nombre,id:p.id,presupuesto:Math.round(monto),gastado:Math.round(gastado),por_pagar:Math.round(pendiente),disponible:Math.round(monto-gastado-pendiente),pasada:!!monto&&monto-gastado-pendiente<0}});
+  const ings=S.ingresos.filter(i=>i.fecha&&i.fecha.slice(0,7)===key);
+  const cats=S.pres.map(p=>{const l=movs.filter(m=>m.pres===p.id);const gastado=l.filter(m=>!m.pendiente).reduce((a,m)=>a+m.ars,0);const pendiente=l.filter(m=>m.pendiente).reduce((a,m)=>a+m.ars,0);
+    const ing=ings.filter(i=>i.destino===p.id).reduce((a,i)=>a+i.monto,0);const monto=(p.monto||0)+presAj(S,key,p.id)+ing;
+    return {categoria:p.nombre,id:p.id,presupuesto:Math.round(monto),ingresos:Math.round(ing),gastado:Math.round(gastado),por_pagar:Math.round(pendiente),disponible:Math.round(monto-gastado-pendiente),pasada:!!monto&&monto-gastado-pendiente<0}});
   const sin=movs.filter(m=>!m.pres);
-  const total=cats.reduce((a,c)=>a+c.presupuesto,0),g=cats.reduce((a,c)=>a+c.gastado,0),pe=cats.reduce((a,c)=>a+c.por_pagar,0);
-  return {mes:key,total:Math.round(total),gastado:Math.round(g),por_pagar:Math.round(pe),disponible:Math.round(total-g-pe),categorias:cats,sin_categoria:sin.map(m=>({descripcion:m.desc,monto:Math.round(m.ars)}))};
+  const libre=ings.filter(i=>i.destino==='total').reduce((a,i)=>a+i.monto,0);
+  const ingSin=ings.filter(i=>!i.destino||(i.destino!=='total'&&i.destino!=='-'&&!presById(S,i.destino)));
+  const total=cats.reduce((a,c)=>a+c.presupuesto,0)+libre,g=cats.reduce((a,c)=>a+c.gastado,0),pe=cats.reduce((a,c)=>a+c.por_pagar,0);
+  const disp=cats.reduce((a,c)=>a+Math.max(0,c.disponible),0)+libre;
+  const saldo=S.mpSaldo&&key===mkNow()?{saldo_mp:Math.round(S.mpSaldo.monto),saldo_fecha:S.mpSaldo.fecha,diferencia:Math.round(S.mpSaldo.monto-disp)}:{};
+  return {mes:key,total:Math.round(total),gastado:Math.round(g),por_pagar:Math.round(pe),disponible:Math.round(total-g-pe),disponible_en_categorias:Math.round(disp),...saldo,
+    ingresos_libres:Math.round(libre),categorias:cats,sin_categoria:sin.map(m=>({descripcion:m.desc,monto:Math.round(m.ars)})),ingresos_sin_asignar:ingSin.map(i=>({descripcion:i.desc,monto:Math.round(i.monto),fecha:i.fecha}))};
 }
 
 /* busca un fijo o tarjeta por id o por nombre (exacto, después parcial) */
