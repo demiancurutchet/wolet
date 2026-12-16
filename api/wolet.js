@@ -136,7 +136,7 @@ const ACCIONES={
   diagnostico_mp:{
     desc:'Diagnóstico temporal: prueba qué reportes de movimientos de Mercado Pago se pueden leer (transferencias, retiros y saldo). No cambia nada en Wolet.',
     props:{paso:{type:'string',enum:['ver','crear'],description:'ver: lista configuración y reportes; crear: pide un reporte de los últimos 3 días.'}},
-    async run(a){const g=async(path,opt)=>{const r=await fetch('https://api.mercadopago.com'+path,{...(opt||{}),headers:{authorization:'Bearer '+process.env.MP_TOKEN,'content-type':'application/json'}});const t=await r.text();return {status:r.status,body:t.slice(0,900)}};
+    async run(a){const g=async(path,opt)=>{const r=await fetch('https://api.mercadopago.com'+path,{...(opt||{}),headers:{authorization:'Bearer '+process.env.MP_TOKEN,'content-type':'application/json'}});const t=await r.text();return {status:r.status,body:t.slice(0,60000)}};
       const out={};
       if(a.paso==='crear'){
         const cols=['DATE','SOURCE_ID','EXTERNAL_REFERENCE','RECORD_TYPE','DESCRIPTION','NET_CREDIT_AMOUNT','NET_DEBIT_AMOUNT','GROSS_AMOUNT','BALANCE_AMOUNT','PAYMENT_METHOD','TRANSACTION_TYPE'].map(k=>({key:k}));
