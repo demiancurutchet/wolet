@@ -7,7 +7,7 @@ const MP=require('./_mp');
 const PROYECTO='wolet-286e2';
 const UID=process.env.WOLET_UID||'hu94To2FqihWP7pDZoISCGwFHt12';
 const DOC=`https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents/users/${UID}`;
-const VERSION='1.2.0';
+const VERSION='1.2.1';
 
 /* ---------- auth ---------- */
 let certs={exp:0,keys:{}};
@@ -136,16 +136,16 @@ const ACCIONES={
   diagnostico_mp:{
     desc:'Diagnóstico temporal: prueba qué reportes de movimientos de Mercado Pago se pueden leer (transferencias, retiros y saldo). No cambia nada en Wolet.',
     props:{paso:{type:'string',enum:['ver','crear'],description:'ver: lista configuración y reportes; crear: pide un reporte de los últimos 3 días.'}},
-    async run(a){const g=async(path,opt)=>{const r=await fetch('https://api.mercadopago.com'+path,{...(opt||{}),headers:{authorization:'Bearer '+process.env.MP_TOKEN,'content-type':'application/json'}});const t=await r.text();return {status:r.status,body:t.slice(0,60000)}};
+    async run(a){const g=async(path,opt,max=60000)=>{const r=await fetch('https://api.mercadopago.com'+path,{...(opt||{}),headers:{authorization:'Bearer '+process.env.MP_TOKEN,'content-type':'application/json'}});const t=await r.text();return {status:r.status,body:t.slice(0,max)}};
       const out={};
       if(a.paso==='crear'){
         const cols=['DATE','SOURCE_ID','EXTERNAL_REFERENCE','RECORD_TYPE','DESCRIPTION','NET_CREDIT_AMOUNT','NET_DEBIT_AMOUNT','GROSS_AMOUNT','BALANCE_AMOUNT','PAYMENT_METHOD','TRANSACTION_TYPE'].map(k=>({key:k}));
         out.release_config_nueva=await g('/v1/account/release_report/config',{method:'POST',body:JSON.stringify({columns:cols,file_name_prefix:'wolet',display_timezone:'GMT-03',report_translation:'es',include_withdrawal_at_end:false,scheduled:false,execute_after_withdrawal:false,frequency:{hour:0,type:'daily',value:1}})});const fin=new Date(),ini=new Date(Date.now()-3*864e5);const body=JSON.stringify({begin_date:ini.toISOString().replace(/\.\d{3}Z$/,'Z'),end_date:fin.toISOString().replace(/\.\d{3}Z$/,'Z')});
-        out.release_crear=await g('/v1/account/release_report',{method:'POST',body});out.settlement_crear=await g('/v1/account/settlement_report',{method:'POST',body});return out}
+        out.release_crear=await g('/v1/account/release_report',{method:'POST',body});return out}
       if(a.paso==='pagos'){
         const me=JSON.parse((await g('/users/me')).body);const desde=encodeURIComponent(new Date(Date.now()-3*864e5).toISOString().replace(/\.\d{3}Z$/,'.000Z'));
-        const resumir=b=>{try{const j=JSON.parse(b);return {total:j.paging&&j.paging.total,res:(j.results||[]).slice(0,25).map(x=>[x.id,String(x.date_created).slice(5,16),x.status,x.operation_type,x.payment_type_id,x.payment_method_id,x.transaction_amount,(x.payer&&x.payer.id)==me.id?'YO→':'→YO',x.description||'',x.collector_id].join(' | '))}}catch(e){return b.slice(0,300)}};
-        for(const [n,u] of [['como_pagador','&payer.id='+me.id],['como_cobrador','&collector.id='+me.id],['sin_filtro','']]){const r=await g('/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date='+desde+'&end_date=NOW&limit=50'+u);out[n]={status:r.status,...resumir(r.body)}}
+        const resumir=b=>{try{const j=JSON.parse(b);return {total:j.paging&&j.paging.total,res:(j.results||[]).filter(x=>x.operation_type!=='partition_transfer').slice(0,40).map(x=>[x.id,String(x.date_created).slice(5,16),x.status,x.operation_type,x.payment_type_id,x.payment_method_id,x.transaction_amount,(x.payer&&x.payer.id)==me.id?'YO→':'→YO',x.description||'',x.collector_id].join(' | '))}}catch(e){return b.slice(0,300)}};
+        for(const [n,u] of [['como_pagador','&payer.id='+me.id],['como_cobrador','&collector.id='+me.id],['sin_filtro','']]){const r=await g('/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date='+desde+'&end_date=NOW&limit=100'+u,null,5e6);out[n]={status:r.status,...resumir(r.body)}}
         for(const u of ['/mercadopago_account/movements/search?limit=10&sort=date_created&criteria=desc','/v1/account/movements/search?limit=10','/users/'+me.id+'/mercadopago_account/balance','/v1/account/bank_report/list','/v1/money_requests/search?limit=5']){const r=await g(u);out[u]={status:r.status,body:r.body.slice(0,300)}}
         out.release_lista=await g('/v1/account/release_report/list');
         return out}

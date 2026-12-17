@@ -21,16 +21,16 @@ async function traer(desde){
   if(!cob.ok)avisos.push(`MP no me deja ver tus cobros (${cob.status})`);
   const gastos=[],ingresos=[];
   todos.forEach(x=>{
-    if(x.status!=='approved')return;
+    if(x.status!=='approved'||x.operation_type==='partition_transfer')return; // partition_transfer: plata que va y viene de las reservas
     const payer=String((x.payer&&x.payer.id)||''),collector=String(x.collector_id||(x.collector&&x.collector.id)||'');
     const fecha=dia(x.date_approved||x.date_created);
     if(payer===id&&collector!==id){
       if(x.payment_type_id==='credit_card')return; // con tarjeta de crédito: va al resumen, no al presupuesto
       gastos.push({mpId:String(x.id),monto:Number(x.transaction_amount)||0,desc:x.description||x.statement_descriptor||(x.collector&&x.collector.nickname)||'Pago con Mercado Pago',fecha});
-    }else if(collector===id&&payer!==id){
+    }else if(collector===id&&(payer!==id||x.operation_type==='account_fund')){ // account_fund: transferencia que llega al CVU; MP pone a Demi también como pagador
       const neto=x.transaction_details&&x.transaction_details.net_received_amount;
       const nombre=x.payer&&[x.payer.first_name,x.payer.last_name].filter(Boolean).join(' ');
-      ingresos.push({mpId:String(x.id),monto:Number(neto||x.transaction_amount)||0,desc:x.description||nombre||'Ingreso en Mercado Pago',fecha});
+      ingresos.push({mpId:String(x.id),monto:Number(neto||x.transaction_amount)||0,desc:x.operation_type==='account_fund'?'Transferencia recibida':x.description||nombre||'Ingreso en Mercado Pago',fecha});
     }
   });
   let saldo=null;
