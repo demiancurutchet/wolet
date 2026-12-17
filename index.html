@@ -286,7 +286,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.9.0'; // 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.9.1'; // 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -1331,11 +1331,22 @@ function sheetAsignar(){
     const pend=rm?[...rm.items.filter(x=>!x.pag).map(x=>({v:'fijo:'+x.f.id,n:x.f.nombre,a:x.ars})),...rm.cards.filter(c=>!c.pag&&c.ars>0).map(c=>({v:'card:'+c.kk,n:c.t.nombre,a:c.ars}))]:[];
     openSheet(`${ing?'Ingreso':'Gasto'} ${i+1} de ${lista.length}`,`
       <div class="card" style="gap:4px"><div class="big num" style="font-size:40px;${ing?'color:var(--ok)':''}">${ing?'+':''}${ars(m.ars)}</div><div style="font-weight:600;font-size:17px">${esc(m.desc)}</div><div class="hint">${m.fecha?fechaCorta(m.fecha)+' · ':''}${esc(m.det||'')}</div></div>
-      <div class="field"><span class="flabel">${ing?'¿A qué categoría lo sumo?':'¿A qué categoría va?'}</span><div class="seg" style="width:100%">${(S.pres||[]).map(p=>`<button type="button" data-asig="${p.id}">${esc(p.nombre)}</button>`).join('')}</div></div>
+      <div class="field"><span class="flabel">${ing?'¿A qué categoría lo sumo?':'¿A qué categoría va?'}</span><div class="seg" style="width:100%">${(S.pres||[]).map(p=>`<button type="button" data-asig="${p.id}">${esc(p.nombre)}</button>`).join('')}<button type="button" id="as-nueva" style="color:var(--accent)">+ Nueva categoría</button></div>
+        <div id="as-form" class="card" style="gap:10px;margin-top:8px" hidden>
+          <div class="field"><label for="as-nom">Nombre de la categoría</label><input class="inp" id="as-nom" placeholder="Ej: Regalos"></div>
+          <div class="field"><label for="as-monto">Presupuesto por mes ($, opcional)</label><input class="inp num" id="as-monto" inputmode="decimal" placeholder="0"></div>
+          <button type="button" class="btn" id="as-crear">Crear y asignar</button>
+        </div></div>
       ${pend.length?`<div class="field"><span class="flabel">¿O es el pago de un fijo o una tarjeta?</span><div class="seg" style="width:100%">${pend.map(x=>`<button type="button" data-asig="${x.v}">${esc(x.n)} · ${ars(x.a)}</button>`).join('')}</div></div>`:''}
       <div class="btn-row">${ing?'<button class="btn ghost" data-asig="total">Al total del mes</button><button class="btn ghost" data-asig="-">No suma</button>':'<button class="btn ghost" data-asig="-">No cuenta para el presupuesto</button>'}<button class="btn ghost" data-asig="">Saltear</button></div>
       <p class="hint" style="margin:0">${ing?'"No suma" es para plata que te pasás vos, por ejemplo de Galicia a MP.':GENERICAS.has(normN(m.desc))?'Mercado Pago usa este nombre para cosas distintas, así que te voy a preguntar cada vez.':`Lo que elijas lo recuerdo para la próxima vez que aparezca "${esc(m.desc)}".`}</p>`,root=>{
-      root.querySelectorAll('[data-asig]').forEach(b=>b.onclick=()=>{const v=b.dataset.asig;
+      const nb=root.querySelector('#as-nueva'),nf=root.querySelector('#as-form');
+      nb.onclick=()=>{nf.hidden=!nf.hidden;if(!nf.hidden)setTimeout(()=>root.querySelector('#as-nom').focus(),40)};
+      root.querySelector('#as-crear').onclick=()=>{const nombre=root.querySelector('#as-nom').value.trim();if(!nombre){toast('Poné un nombre');return}
+        const ya=(S.pres||[]).find(p=>normN(p.nombre)===normN(nombre));let id;
+        if(ya)id=ya.id;else{id='p_'+normN(nombre);if(presById(id))id+='_'+uid().slice(0,4);S.pres.push({id,nombre,monto:parseMonto(root.querySelector('#as-monto').value)||0,claves:''})}
+        asignar(id);toast(ya?`Ya existía: va a ${ya.nombre}`:`Creé ${nombre}`)};
+      const asignar=v=>{
         if(v){
           if(ing)m.ref.destino=v;
           else if(v.startsWith('fijo:')||v.startsWith('card:')){const id=v.slice(5);const fe=m.fecha||iso(today());
@@ -1343,7 +1354,8 @@ function sheetAsignar(){
             m.ref.pres='-';m.ref.pagoDe=id;}
           else{m.ref.pres=v;const txt=m.tipo==='fijo'?m.ref.nombre:(m.ref.desc||'');if(String(txt).trim()){if(v!=='-')S.presReglas[normN(txt)]=v}}
           hechos++}
-        i++;paso()});
+        i++;paso()};
+      root.querySelectorAll('[data-asig]').forEach(b=>b.onclick=()=>asignar(b.dataset.asig));
     });
   };
   paso();
