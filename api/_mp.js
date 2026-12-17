@@ -19,12 +19,14 @@ async function traer(desde){
   [pag,cob].forEach(r=>{if(r.ok)(r.j.results||[]).forEach(x=>todos.set(String(x.id),x));});
   if(!pag.ok)avisos.push(`MP no me deja ver tus pagos (${pag.status})`);
   if(!cob.ok)avisos.push(`MP no me deja ver tus cobros (${cob.status})`);
+  const mios=new Set(pag.ok?(pag.j.results||[]).map(x=>String(x.id)):[]); // cuando paga Demi, MP manda vacíos el pagador y el cobrador
   const gastos=[],ingresos=[];
   todos.forEach(x=>{
     if(x.status!=='approved'||x.operation_type==='partition_transfer')return; // partition_transfer: plata que va y viene de las reservas
     const payer=String((x.payer&&x.payer.id)||''),collector=String(x.collector_id||(x.collector&&x.collector.id)||'');
     const fecha=dia(x.date_approved||x.date_created);
-    if(payer===id&&collector!==id){
+    if((payer===id||(!payer&&mios.has(String(x.id))))&&collector!==id){
+      if(x.operation_type==='account_fund')return; // es plata que entra; si no vino como cobro, no la cuento como gasto
       if(x.payment_type_id==='credit_card')return; // con tarjeta de crédito: va al resumen, no al presupuesto
       gastos.push({mpId:String(x.id),monto:Number(x.transaction_amount)||0,desc:x.description||x.statement_descriptor||(x.collector&&x.collector.nickname)||'Pago con Mercado Pago',fecha});
     }else if(collector===id&&(payer!==id||x.operation_type==='account_fund')){ // account_fund: transferencia que llega al CVU; MP pone a Demi también como pagador
