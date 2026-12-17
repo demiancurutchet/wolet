@@ -68,8 +68,10 @@ Antes de mover plata, mostrame qué vas a hacer en cada reserva (cuál usás, cu
 
 /* ---------- presupuesto (MP, débito, efectivo y gastos fijos; la tarjeta no cuenta) ---------- */
 const presById=(S,id)=>S.pres.find(p=>p.id===id);
+/* nombres que MP repite para cosas distintas: no sirven para reconocer la categoría */
+const GENERICAS=new Set(['varios','transferenciaaunacuenta','pagoconmercadopago','salioplataquenoidentifique']);
 function presAuto(S,txt){
-  if(!String(txt||'').trim())return '';
+  if(!String(txt||'').trim()||GENERICAS.has(normN(txt)))return '';
   const r=S.presReglas[normN(txt)];if(r&&presById(S,r))return r;
   const w=normW(txt);
   for(const p of S.pres){const ks=[...String(p.claves||'').split(/[\s,]+/),...normW(p.nombre).trim().split(' ')].map(k=>normW(k).trim()).filter(k=>k.length>1);
@@ -91,7 +93,7 @@ function presupuestoMes(S,key){
   const ingSin=ings.filter(i=>!i.destino||(i.destino!=='total'&&i.destino!=='-'&&!presById(S,i.destino)));
   const total=cats.reduce((a,c)=>a+c.presupuesto,0)+libre,g=cats.reduce((a,c)=>a+c.gastado,0),pe=cats.reduce((a,c)=>a+c.por_pagar,0);
   const disp=cats.reduce((a,c)=>a+Math.max(0,c.disponible),0)+libre;
-  const saldo=S.mpSaldo&&key===mkNow()?{saldo_mp:Math.round(S.mpSaldo.monto),saldo_fecha:S.mpSaldo.fecha,diferencia:Math.round(S.mpSaldo.monto-disp)}:{};
+  const saldo=S.mpSaldo&&key===mkNow()?{saldo_mp:Math.round(S.mpSaldo.monto),saldo_fecha:S.mpSaldo.visto||S.mpSaldo.fecha,diferencia:Math.round(S.mpSaldo.monto-disp)}:{};
   return {mes:key,total:Math.round(total),gastado:Math.round(g),por_pagar:Math.round(pe),disponible:Math.round(total-g-pe),disponible_en_categorias:Math.round(disp),...saldo,
     ingresos_libres:Math.round(libre),categorias:cats,sin_categoria:sin.map(m=>({descripcion:m.desc,monto:Math.round(m.ars)})),ingresos_sin_asignar:ingSin.map(i=>({descripcion:i.desc,monto:Math.round(i.monto),fecha:i.fecha})),
     posibles_duplicados:(S.mpDudas||[]).filter(d=>d.fecha.slice(0,7)===key).map(d=>({tipo:d.tipo,descripcion:d.desc,monto:Math.round(d.monto),fecha:d.fecha,se_parece_a:d.con.desc}))};
