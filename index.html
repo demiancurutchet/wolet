@@ -286,7 +286,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.8.0'; // 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='2.9.0'; // 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -997,6 +997,7 @@ function act(a,el){
   if(a==='nuevo-mov')return sheetMov();
   if(a==='nuevo-ing')return sheetIngreso();
   if(a==='movs-todos'){movTodos=true;return render()}
+  if(a==='movs-mp'||a==='movs-general'){movMP=a==='movs-mp';movTodos=false;return render()}
   if(a==='sync-mp')return syncMP(true);
   if(a==='empatar')return sheetEmpatar();
   if(a==='saldo-mp')return sheetSaldo();
@@ -1117,7 +1118,7 @@ async function syncMP(forzar){
     const r=await fetch('/api/wolet',{method:'POST',headers:{'content-type':'application/json',authorization:'Firebase '+tok},body:JSON.stringify({accion:'sincronizar_mp',...(forzar?{pedir_saldo:true}:{})})});
     const j=await r.json().catch(()=>({}));
     mpEstado=!r.ok?(j.error||'No pude actualizar'):j.aviso||'';
-    if(forzar)toast(!r.ok?mpEstado:(j.gastos_nuevos||j.ingresos_nuevos)?`Mercado Pago: ${j.gastos_nuevos||0} gasto${j.gastos_nuevos===1?'':'s'} y ${j.ingresos_nuevos||0} ingreso${j.ingresos_nuevos===1?'':'s'} nuevos`:j.posibles_duplicados?'Mercado Pago: hay algo para confirmar':j.saldo_pedido?'Pedí tu saldo a Mercado Pago: llega en unos minutos':'Mercado Pago al día');
+    if(forzar)toast(!r.ok?mpEstado:(j.gastos_nuevos||j.ingresos_nuevos)?`Mercado Pago: ${j.gastos_nuevos||0} gasto${j.gastos_nuevos===1?'':'s'} y ${j.ingresos_nuevos||0} ingreso${j.ingresos_nuevos===1?'':'s'} nuevos`:j.posibles_duplicados?'Mercado Pago: hay algo para confirmar':j.saldo_pedido?'Movimientos al día. El saldo llega en unos minutos':'Mercado Pago al día');
   }catch(e){mpEstado='Sin conexión con Mercado Pago'}
   render();
 }
@@ -1165,7 +1166,7 @@ function tortaGastos(pm){
     </div></section>`;
 }
 /* ---------- movimientos: todo lo que entra y sale, con su categoría ---------- */
-let movFiltro='',movTodos=false;
+let movFiltro='',movTodos=false,movMP=true;
 function movimientosMes(key){
   const out=[];
   presMovs(key).forEach(m=>{if(m.estado!=='gastado')return;out.push({...m,signo:-1,cat:m.pres})});
@@ -1173,12 +1174,24 @@ function movimientosMes(key){
   return out.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||((b.ref.creado||'').localeCompare(a.ref.creado||'')));
 }
 function catTxt(m){const c=m.cat;if(m.signo>0)return destTxt(c);if(c==='-')return m.ref.pagoDe?'Pago de un fijo':'No cuenta';const p=presById(c);return p?p.nombre:'Sin categoría'}
+/* vista Mercado Pago: lo que entró y salió de MP, también lo que falta confirmar */
+const esMP=m=>m.tipo==='duda'||!!m.ref.mpId||(m.tipo==='mov'&&m.ref.medio==='mp');
+const horaMP=m=>m.ref.mpId&&m.ref.creado?new Date(m.ref.creado).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Argentina/Buenos_Aires'})+' · ':'';
+function diaTxt(f){if(!f)return 'Sin fecha';const h=today(),a=new Date(h.getFullYear(),h.getMonth(),h.getDate()-1);return f===iso(h)?'Hoy':f===iso(a)?'Ayer':fechaCorta(f)}
 function seccionMovs(pm){
-  let l=movimientosMes(pm.key);if(movFiltro)l=l.filter(m=>m.cat===movFiltro);
-  const vis=movTodos?l:l.slice(0,12);const fp=presById(movFiltro);
+  const fp=presById(movFiltro),soloMP=!fp&&movMP;let l=movimientosMes(pm.key);
+  if(fp)l=l.filter(m=>m.cat===movFiltro);
+  else if(soloMP){
+    (S.mpDudas||[]).forEach(d=>{if((d.fecha||'').slice(0,7)===pm.key)l.push({tipo:'duda',ref:d,desc:d.desc||'Movimiento',fecha:d.fecha,ars:d.monto,signo:d.tipo==='ingreso'?1:-1,det:'Puede estar repetido'})});
+    l=l.filter(esMP).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ref.creado||'').localeCompare(a.ref.creado||''));
+  }
+  const vis=movTodos?l:l.slice(0,15);const dias=[];
+  vis.forEach(m=>{const u=dias[dias.length-1];if(u&&u.f===(m.fecha||''))u.l.push(m);else dias.push({f:m.fecha||'',l:[m]})});
+  const fila=m=>{const duda=m.tipo==='duda',sin=duda||!m.cat;return `<button class="row" ${duda?'data-act="dudas-mp"':`data-movref="${m.tipo}:${m.ref.id}"`}><span class="main"><span class="name">${esc(m.desc)}</span><span class="meta">${horaMP(m)}<span class="chip ${sin?'ex':''}" style="font-size:11px;padding:1px 7px">${duda?'Por confirmar':esc(catTxt(m))}</span> ${esc(soloMP?duda?m.det:m.ref.mpId?'':'Anotado a mano':m.det||'')}</span></span><span class="amt num" style="${m.signo>0?'color:var(--ok)':''}">${m.signo>0?'+':'−'}${ars(m.ars)}</span></button>`};
   return `<section class="sec"><div class="sec-head"><h2>Movimientos</h2>${fp?`<button class="linkbtn" data-filtro="">${esc(fp.nombre)} · ver todos ×</button>`:`<span class="muted num" style="font-size:13px">${l.length}</span>`}</div>
-    <div class="list">${vis.map(m=>{const sin=!m.cat;return `<button class="row" data-movref="${m.tipo}:${m.ref.id}"><span class="main"><span class="name">${esc(m.desc)}</span><span class="meta">${m.fecha?fechaCorta(m.fecha)+' · ':''}<span class="chip ${sin?'ex':''}" style="font-size:11px;padding:1px 7px">${esc(catTxt(m))}</span> ${esc(m.det||'')}</span></span><span class="amt num" style="${m.signo>0?'color:var(--ok)':''}">${m.signo>0?'+':'−'}${ars(m.ars)}</span></button>`}).join('')||'<div class="empty">Todavía no hay movimientos este mes.</div>'}</div>
-    ${!movTodos&&l.length>12?`<button class="btn ghost" data-act="movs-todos">Ver los ${l.length}</button>`:''}</section>`;
+    ${fp?'':`<div class="seg" role="group" aria-label="Qué movimientos ver"><button type="button" data-act="movs-mp" aria-pressed="${soloMP}">Mercado Pago</button><button type="button" data-act="movs-general" aria-pressed="${!soloMP}">Todos</button></div>`}
+    ${dias.map(d=>`<h3 class="muted" style="margin:6px 2px 0;font-size:13.5px;font-weight:600">${diaTxt(d.f)}</h3><div class="list">${d.l.map(fila).join('')}</div>`).join('')||`<div class="list"><div class="empty">${soloMP?'Todavía no hay movimientos de Mercado Pago este mes.':'Todavía no hay movimientos este mes.'}</div></div>`}
+    ${!movTodos&&l.length>15?`<button class="btn ghost" data-act="movs-todos">Ver los ${l.length}</button>`:''}</section>`;
 }
 function sheetIngreso(x,preset){
   const nuevo=!x;x=x||Object.assign({monto:'',desc:'',fecha:iso(today()),destino:''},preset||{});
@@ -1227,7 +1240,10 @@ function heroDinero(pm){
       <div><span>${libre>=0?'Libre':'Te falta'}</span><strong class="num" style="${libre<0?'color:var(--bad)':''}">${ars(Math.abs(libre))}</strong></div>
       ${pm.pendiente?`<div><span>Fijos por pagar</span><strong class="num">${ars(pm.pendiente)}</strong></div>`:''}
     </div>
-    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="linkbtn" data-act="saldo-mp" style="color:var(--slab-ink)">Actualizar saldo</button><button class="linkbtn" data-act="sync-mp" style="color:var(--slab-muted)">${esc(mpEstado||(S.mpSync?'MP '+haceTxt(S.mpSync.fecha):'Conectar MP'))}</button></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><button class="btn small" style="background:var(--slab-ink);color:var(--slab)" data-act="sync-mp" ${mpEstado==='Actualizando…'?'disabled':''}>${mpEstado==='Actualizando…'?'Actualizando…':'Actualizar ahora'}</button><button class="linkbtn" data-act="saldo-mp" style="color:var(--slab-ink)">Corregir saldo a mano</button></div>
+      <span role="status" style="font-size:13px;color:var(--slab-muted)">${esc(mpEstado&&mpEstado!=='Actualizando…'?mpEstado:S.mpSync?'Última actualización: '+haceTxt(S.mpSync.fecha):'Todavía no se actualizó con Mercado Pago')}</span>
+    </div>
   </section>`;
 }
 function vPres(){
