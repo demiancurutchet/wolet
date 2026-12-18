@@ -270,6 +270,57 @@ details.more .tbl-wrap{margin-top:10px}
   .sheet-head{position:sticky;top:-24px;margin-top:-24px;padding-top:24px;padding-bottom:6px;background:var(--bg);z-index:1}
   @media (prefers-reduced-motion:no-preference){.sheet{animation:pop .22s var(--ease-out)}@keyframes pop{from{transform:translate(-50%,-50%) scale(.96);opacity:0}}}
 }
+
+/* ===== 3.0 · vidrio líquido: superficies translúcidas sobre un fondo de color suave; el número principal sobre una aurora ===== */
+:root{--glass:rgba(255,255,255,.62);--glass-2:rgba(255,255,255,.42);--glass-line:rgba(255,255,255,.75);--glass-shadow:0 1px 1px rgba(20,20,60,.04),0 10px 30px -12px rgba(40,40,110,.18);--r:24px;--r-s:14px;
+  --bg:#EEF0F6;--sunk:rgba(28,32,41,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(32,36,48,.55);--glass-2:rgba(40,44,58,.45);--glass-line:rgba(255,255,255,.09);--glass-shadow:0 10px 34px -14px rgba(0,0,0,.6);--bg:#0C0E14;--sunk:rgba(255,255,255,.07)}}
+:root[data-theme="dark"]{--glass:rgba(32,36,48,.55);--glass-2:rgba(40,44,58,.45);--glass-line:rgba(255,255,255,.09);--glass-shadow:0 10px 34px -14px rgba(0,0,0,.6);--bg:#0C0E14;--sunk:rgba(255,255,255,.07)}
+/* fondo con color, fijo, para que el vidrio tenga qué refractar */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 12% 8%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%),
+    radial-gradient(35% 30% at 92% 18%,color-mix(in srgb,#14B8A6 18%,transparent),transparent 70%),
+    radial-gradient(45% 40% at 70% 92%,color-mix(in srgb,#F472B6 14%,transparent),transparent 70%),var(--bg)}
+html{background:var(--bg)}body{background:transparent}
+/* superficies */
+.list,.card,.chart,.tbl-wrap,.check-row,.inp,.gear,.x,.seg,.btn.ghost,.mesnav .x{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:inset 0 1px 0 var(--glass-line),inset 0 0 0 1px color-mix(in srgb,var(--glass-line) 40%,transparent),var(--glass-shadow)}
+.inp{box-shadow:inset 0 1px 0 var(--glass-line),inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
+.inp:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.card .inp,.list .inp,.chart .inp{background:var(--glass-2)}
+.seg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 6%,transparent)}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 2px 8px -2px rgba(20,20,60,.18),inset 0 1px 0 var(--glass-line)}
+.row+.row::before{border-top-color:color-mix(in srgb,var(--ink) 8%,transparent)}
+.alert{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--glass-line),inset 0 0 0 1px color-mix(in srgb,var(--glass-line) 40%,transparent);border-radius:20px}
+.alert.mail{background:color-mix(in srgb,var(--accent) 14%,var(--glass))}
+/* aurora en vez del ticket */
+.slab{-webkit-mask:none;mask:none;border-radius:30px;padding:24px 22px 22px;overflow:hidden;isolation:isolate;
+  background:#14122E;color:#F5F4FF;--slab-ink:#F5F4FF;--slab-muted:rgba(235,232,255,.66);
+  box-shadow:0 24px 50px -22px color-mix(in srgb,var(--accent) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.18)}
+.slab::before{content:"";position:absolute;inset:-30%;z-index:-1;
+  background:radial-gradient(38% 42% at 18% 22%,#6D5EF6 0%,transparent 70%),radial-gradient(34% 40% at 88% 12%,#14B8A6 0%,transparent 70%),radial-gradient(40% 46% at 72% 96%,#EC4899 0%,transparent 72%),radial-gradient(30% 30% at 30% 90%,#3B82F6 0%,transparent 70%);
+  filter:blur(28px) saturate(1.2);opacity:.85}
+.slab::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%)}
+.slab .split{border-top:1px solid rgba(255,255,255,.16)}
+.slab .meter-bar{background:rgba(255,255,255,.18)}
+.slab .meter-fill{background:#fff}
+.slab .btn,.slab .btn.ghost{background:rgba(255,255,255,.94);color:#14122E;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+@media (prefers-reduced-motion:no-preference){.slab::before{animation:aurora 18s ease-in-out infinite alternate}@keyframes aurora{to{transform:translate3d(4%,-3%,0) rotate(8deg) scale(1.05)}}}
+/* tipografía del número principal */
+.big{letter-spacing:-.055em;font-weight:700}
+/* barra de abajo: vidrio */
+.tabbar nav{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  box-shadow:inset 0 1px 0 var(--glass-line),inset 0 0 0 1px color-mix(in srgb,var(--glass-line) 50%,transparent),0 14px 40px -12px rgba(20,20,60,.32)}
+.tabbar button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.tabbar .add span.plus{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent) 60%);box-shadow:0 8px 20px -6px color-mix(in srgb,var(--accent) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+/* botones */
+.btn{border-radius:99px}
+.btn:not(.ghost):not(.danger){box-shadow:0 8px 18px -10px rgba(20,20,60,.45)}
+/* hojas */
+.sheet{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);box-shadow:inset 0 1px 0 var(--glass-line)}
+.scrim{background:rgba(12,14,24,.28)}
+/* barras de categoría con un poco de brillo */
+.pbar i{background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#14B8A6))}
 </style>
 </head>
 <body>
@@ -286,7 +337,7 @@ details.more .tbl-wrap{margin-top:10px}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='2.9.1'; // 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='3.0.0'; // 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
