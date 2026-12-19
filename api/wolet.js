@@ -8,7 +8,7 @@ const A=require('./_auth');
 const PROYECTO='wolet-286e2';
 const UID=A.UID;
 const DOC=`https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents/users/${UID}`;
-const VERSION='1.4.0';
+const VERSION='1.5.0';
 
 /* ---------- auth ----------
    Claude entra con login (OAuth, ver oauth.js): token "w1.…" en Authorization: Bearer.
@@ -93,6 +93,25 @@ const ACCIONES={
     async run(a){const key=mesDe(a);const m=Number(a.monto);if(!(m>=0)){const e=new Error('monto inválido');e.usuario=true;throw e}
       return modificar(S=>{const x=C.resolver(C.fijosMes(S,key),a.item,'gastos fijos');const antes=x.monto;C.setReg(S,key,x.id,{monto:m});
         return {ok:true,item:x.nombre,mes:key,antes,ahora:m,moneda:x.moneda}})}
+  },
+  agregar_fijo:{
+    desc:'Crea un gasto fijo nuevo que se repite todos los meses desde el mes indicado (ej. "gimnasio 25.000 el 10"). ANTES de llamarla, repetile a Demi nombre, monto, día y categoría y esperá su "sí"; recién ahí mandá confirmado=true. No sirve para tarjeta de crédito.',
+    props:{nombre:{type:'string',description:'Nombre del fijo (ej. "Gimnasio").'},monto:{type:'number',description:'Monto mensual.'},dia:{type:'integer',minimum:1,maximum:31,description:'Día del mes en que vence.'},
+      categoria:{type:'string',description:'Categoría del presupuesto (opcional; si no, la elige por el nombre).'},medio:{type:'string',enum:['debito','transferencia','efectivo'],description:'Cómo se paga. Por defecto débito.'},
+      moneda:{type:'string',enum:['ARS','USD'],description:'Por defecto ARS.'},mes:{type:'string',description:'AAAA-MM desde el que corre. Por defecto, el mes actual.'},
+      confirmado:{type:'boolean',description:'true solo si Demi ya confirmó los datos que le repetiste.'}},
+    req:['nombre','monto','dia','confirmado'],
+    async run(a){const usr=m=>{const e=new Error(m);e.usuario=true;return e};
+      if(a.confirmado!==true)throw usr('Primero repetile los datos a Demi y esperá que confirme.');
+      const nombre=String(a.nombre||'').trim().slice(0,60);const m=Number(a.monto);const dia=Math.round(Number(a.dia));const key=mesDe(a);
+      if(!nombre)throw usr('Falta el nombre.');if(!(m>0))throw usr('monto inválido');if(!(dia>=1&&dia<=31))throw usr('El día tiene que ser de 1 a 31.');
+      const medio=['debito','transferencia','efectivo'].includes(a.medio)?a.medio:'debito';const moneda=a.moneda==='USD'?'USD':'ARS';
+      return modificar(S=>{
+        if(C.conceptos(S,key).some(x=>C.normN(x.nombre)===C.normN(nombre)))throw usr('Ya hay un fijo "'+nombre+'". Si cambió el monto, usá cambiar_monto.');
+        const nf={id:C.uid(),nombre,monto:m,moneda,medio,tipo:'fijo',dia,obs:'',desdeMes:key,orden:S.fijos.length};
+        if(a.categoria){const p=C.resolver(S.pres.map(p=>({id:p.id,nombre:p.nombre})),a.categoria,'categorías');nf.pres=p.id}
+        S.fijos.push(nf);const p=C.presById(S,nf.pres||C.presAuto(S,nombre));
+        return {ok:true,nombre,monto:m,moneda,dia,medio,desde:key,categoria:p?p.nombre:null,...(p?{}:{aviso:'Quedó sin categoría: Wolet le va a preguntar a Demi cuando abra la app.'})}})}
   },
   anotar_gasto:{
     desc:'Anota un gasto pagado con Mercado Pago, débito o efectivo y lo descuenta de su categoría del presupuesto. Si no decís categoría, la elige por la descripción.',
