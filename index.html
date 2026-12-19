@@ -321,6 +321,14 @@ html{background:var(--bg)}body{background:transparent}
 .scrim{background:rgba(12,14,24,.28)}
 /* barras de categoría con un poco de brillo */
 .pbar i{background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#14B8A6))}
+
+/* 3.0.1 · botones con más contraste, aurora más sutil */
+.btn:not(.ghost):not(.danger){background:var(--accent);color:#fff;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--accent) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+:root[data-theme="dark"] .btn:not(.ghost):not(.danger){color:#14122E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn:not(.ghost):not(.danger){color:#14122E}}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
+.slab::before{opacity:.68}
+.slab .btn,.slab .btn.ghost{background:#fff!important;color:#14122E!important}
 </style>
 </head>
 <body>
@@ -337,7 +345,7 @@ html{background:var(--bg)}body{background:transparent}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='3.0.0'; // 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='3.0.1'; // 3.0.1 botones con más contraste, aurora más sutil, sin letra chica en ahorro · 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -494,7 +502,7 @@ function vInicio(){
     const detalle=a.libre<=0?`Lo que tenés que pagar supera el sueldo por ${ars(-a.libre)}.`:mp<=0?'':llega?`Llegás a tu meta de ${metaTxt()} y te sobran ${ars(a.libre-mp)}.`:`Tu meta es ${metaTxt()}: este mes te faltan ${U?usd(Math.max(0,metaUsd-a.usdPosible)).replace(/,00$/,''):ars(mp-Math.max(0,a.libre))}.`;
     meter=`<div class="meter"><div class="meter-row"><span><b style="color:var(--slab-ink)">${titulo}</b></span><span class="num">${mp>0?Math.round(pct)+'% de tu meta':''}</span></div>
       <div class="meter-bar"><div class="meter-fill ${llega?'':'warn'}" style="width:${pct}%"></div></div>
-      <div class="meter-row"><span>${detalle} Sueldo ${ars(S.ingreso)}${a.extras.ingreso?` + ${a.extras.items.filter(x=>x.ingreso).map(x=>esc(x.nombre)).join(' y ')} ${ars(a.extras.ingreso)}`:''} − gastos del mes ${ars(a.gastos)} − tarjetas ${ars(a.tarjPes)}${a.tarjUsd?' y '+usd(a.tarjUsd):''}${a.estim?' (estimado)':''}.</span></div></div>`;
+</div>`;
   }
   const hayCompras=S.compras.length||S.fijos.length;
   return `${header('Próximo resumen')}
@@ -1287,8 +1295,8 @@ function heroDinero(pm){
   return `<section class="slab"><div class="eyebrow">Dinero disponible en Mercado Pago</div>
     <div><div class="big num">${ars(est)}</div><div class="usdline" style="margin-top:8px"><span>${S.mpSaldo.manual?'Saldo que cargaste '+haceTxt(S.mpSaldo.fecha):'Saldo de MP '+haceTxt(S.mpSaldo.visto||S.mpSaldo.fecha)}${est!==S.mpSaldo.monto?', con lo que pasó después':''}</span></div></div>
     <div class="split">
-      <div><span>En categorías</span><strong class="num">${ars(pm.disponible)}</strong></div>
-      <div><span>${libre>=0?'Libre':'Te falta'}</span><strong class="num" style="${libre<0?'color:var(--bad)':''}">${ars(Math.abs(libre))}</strong></div>
+      <div><span>Separado para categorías</span><strong class="num">${ars(pm.disponible)}</strong></div>
+      <div><span>${libre>=0?'Sin asignar':'Te falta'}</span><strong class="num" style="${libre<0?'color:var(--bad)':''}">${ars(Math.abs(libre))}</strong></div>
       ${pm.pendiente?`<div><span>Fijos por pagar</span><strong class="num">${ars(pm.pendiente)}</strong></div>`:''}
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
