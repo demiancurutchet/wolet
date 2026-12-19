@@ -1,32 +1,26 @@
 // Wolet · conector para el asistente. Habla MCP (Streamable HTTP, sin estado) y también JSON simple.
-// Auth: la clave WOLET_API_KEY va en ?k=… o en "Authorization: Bearer …". Solo para Demi.
+// Auth: login con Google (OAuth) para Claude; clave WOLET_API_KEY como Bearer para el script. Solo para Demi.
 // Firebase: cuenta de servicio en FIREBASE_SA (JSON completo). Ninguna clave vive en el repo.
 const crypto=require('crypto');
 const C=require('./_core');
 const MP=require('./_mp');
+const A=require('./_auth');
 const PROYECTO='wolet-286e2';
-const UID=process.env.WOLET_UID||'hu94To2FqihWP7pDZoISCGwFHt12';
+const UID=A.UID;
 const DOC=`https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents/users/${UID}`;
-const VERSION='1.3.0';
+const VERSION='1.4.0';
 
-/* ---------- auth ---------- */
-let certs={exp:0,keys:{}};
-async function idTokenValido(tok){
-  try{
-    const [h,p,sig]=tok.split('.');const head=JSON.parse(Buffer.from(h,'base64url'));const pay=JSON.parse(Buffer.from(p,'base64url'));
-    if(Date.now()>certs.exp){const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');const m=(r.headers.get('cache-control')||'').match(/max-age=(\d+)/);certs={keys:await r.json(),exp:Date.now()+(m?+m[1]*1000:3600e3)}}
-    const cert=certs.keys[head.kid];if(!cert||head.alg!=='RS256')return false;
-    const firma=crypto.verify('RSA-SHA256',Buffer.from(h+'.'+p),crypto.createPublicKey(cert),Buffer.from(sig,'base64url'));
-    const now=Date.now()/1000;
-    return firma&&pay.aud===PROYECTO&&pay.iss==='https://securetoken.google.com/'+PROYECTO&&pay.exp>now&&pay.iat<=now+300&&pay.sub===UID;
-  }catch(e){return false}
-}
+/* ---------- auth ----------
+   Claude entra con login (OAuth, ver oauth.js): token "w1.…" en Authorization: Bearer.
+   La app manda "Firebase <token>". El script de Google manda la clave WOLET_API_KEY como Bearer.
+   ?k= queda solo mientras se reconecta el conector; se saca en la próxima versión. */
 async function autorizado(req){
   const h=String(req.headers.authorization||'');
-  if(h.startsWith('Firebase '))return idTokenValido(h.slice(9));
+  if(h.startsWith('Firebase '))return A.idTokenValido(h.slice(9));
+  if(h.startsWith('Bearer w1.'))return !!A.leerToken(h.slice(7),'at');
   const key=process.env.WOLET_API_KEY||'';if(key.length<24)return null;const dado=(h.startsWith('Bearer ')?h.slice(7):'')||String((req.query&&req.query.k)||'');
-  const a=Buffer.from(dado),b=Buffer.from(key);
-  return a.length===b.length&&crypto.timingSafeEqual(a,b);
+  const x=Buffer.from(dado),y=Buffer.from(key);
+  return x.length===y.length&&crypto.timingSafeEqual(x,y);
 }
 
 /* ---------- Firestore con la cuenta de servicio ---------- */
@@ -175,7 +169,7 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const ok=await autorizado(req);const kl=(process.env.WOLET_API_KEY||'').length;
   if(ok===null)return res.status(503).json({error:kl?`WOLET_API_KEY es muy corta (${kl} caracteres; tiene que tener 24 o más).`:'Falta WOLET_API_KEY en Vercel (Production) o todavía no se hizo un deploy después de cargarla.'});
-  if(!ok)return res.status(401).json({error:'No autorizado'});
+  if(!ok){res.setHeader('WWW-Authenticate','Bearer resource_metadata="'+A.BASE+'/.well-known/oauth-protected-resource"');return res.status(401).json({error:'No autorizado'})}
   if(!process.env.FIREBASE_SA)return res.status(503).json({error:'Falta FIREBASE_SA en Vercel.'});
   try{
     if(req.method==='GET'){ // prueba rápida en el navegador: ?k=…&accion=resumen_mes

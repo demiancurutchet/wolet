@@ -1,19 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Solo la cuenta de Demi puede leer y escribir su propio documento.
+    // Solo la cuenta de Demi (por su ID de usuario) puede leer y escribir su documento.
     match /users/{uid} {
       allow read, write: if request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.email == "demiancurutchet91@gmail.com"
-        && request.auth.token.email_verified == true;
+        && uid == "hu94To2FqihWP7pDZoISCGwFHt12";
     }
     // Resúmenes que deja el script de Gmail (escribe con la cuenta dueña del proyecto).
     // Desde la app solo se pueden leer y borrar, y solo con la cuenta de Demi.
     match /buzon/{id} {
       allow read, delete: if request.auth != null
-        && request.auth.token.email == "demiancurutchet91@gmail.com"
-        && request.auth.token.email_verified == true;
+        && request.auth.uid == "hu94To2FqihWP7pDZoISCGwFHt12";
     }
     match /{document=**} {
       allow read, write: if false;
