@@ -403,6 +403,13 @@ body::before{background:radial-gradient(40% 35% at 12% 8%,color-mix(in srgb,var(
 .trio>.tri:only-child{min-height:0;flex-direction:row!important;align-items:center!important;gap:12px!important;padding:12px 14px}
 .trio>.tri:only-child>span:nth-child(2){flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
 .trio>.tri:only-child>span:last-child[aria-hidden]{position:static;margin-left:auto}
+/* 3.5 · comandos de voz */
+.voz .vlist{display:flex;flex-direction:column;margin:2px -4px 0}
+.voz .vrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line,rgba(0,0,0,.07))}
+.voz .vrow:first-child{border-top:0}
+.voz .vtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.voz .vf{font-weight:600;line-height:1.3}
+.voz .vrow .btn{flex:none}
 </style>
 </head>
 <body>
@@ -419,7 +426,7 @@ body::before{background:radial-gradient(40% 35% at 12% 8%,color-mix(in srgb,var(
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='3.4.2'; // 3.4.2 ícono del billete con alas · 3.4.1 ícono verde · 3.4.0 paleta verde, textos en una línea, barra más abajo con rayita en la activa · 3.3.0 home del día a día: dinero de MP, tarjetas del mes que viene, ahorro y gastos juntos con chip; más contraste en tabs y segmentos · 3.2.2 números unificados en Bricolage · 3.2.1 presupuesto y gastos grandes arriba, delivery finito abajo · 3.2.0 home de a tres, puntos de miles en montos, ajustes con más contraste · 3.1.1 vuelve la home anterior; color en íconos · 3.0.3 cuotas que terminan este resumen · 3.0.2 botones oscuros sin borde (claros en modo oscuro) · 3.0.1 botones con más contraste, aurora más sutil, sin letra chica en ahorro · 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='3.5.0'; // 3.5.0 comandos de voz en Ajustes, login del conector, fijos por voz · 3.4.2 ícono del billete con alas · 3.4.1 ícono verde · 3.4.0 paleta verde, textos en una línea, barra más abajo con rayita en la activa · 3.3.0 home del día a día: dinero de MP, tarjetas del mes que viene, ahorro y gastos juntos con chip; más contraste en tabs y segmentos · 3.2.2 números unificados en Bricolage · 3.2.1 presupuesto y gastos grandes arriba, delivery finito abajo · 3.2.0 home de a tres, puntos de miles en montos, ajustes con más contraste · 3.1.1 vuelve la home anterior; color en íconos · 3.0.3 cuotas que terminan este resumen · 3.0.2 botones oscuros sin borde (claros en modo oscuro) · 3.0.1 botones con más contraste, aurora más sutil, sin letra chica en ahorro · 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -986,6 +993,22 @@ function revisarSeed(){
     };
   });
 }
+const VOZ=[
+  ['Anotar un gasto','Anotá un gasto de 12 mil en la verdulería'],
+  ['Anotar un ingreso','Anotá un ingreso de 50 mil, me pagó Juan'],
+  ['Cuánto falta pagar','¿Cuánto me falta pagar este mes?'],
+  ['Presupuesto','¿Cuánto me queda para supermercado?'],
+  ['Marcar pagado','Marcá pagado el alquiler'],
+  ['Cambiar un monto','Las expensas ahora son 87 mil'],
+  ['Agregar un fijo','Agregá un fijo: gimnasio, 25 mil, vence el 10'],
+  ['Mercado Pago al día','Traé los movimientos de Mercado Pago'],
+];
+function vozCard(){
+  return `<section class="card voz"><h2>Hablale a Wolet</h2>
+    <p class="hint" style="margin:0">Decí <b>«Oye Siri, preguntale a Claude»</b> y después la frase. También la podés escribir en Claude. Antes de cargar, Claude te repite los datos.</p>
+    <div class="vlist">${VOZ.map(([t,f],i)=>`<div class="vrow"><span class="vtx"><span class="eyebrow">${t}</span><span class="vf">“${esc(f)}”</span></span><button class="btn small ghost" data-act="copiar-voz" data-i="${i}" aria-label="Copiar: ${esc(f)}">Copiar</button></div>`).join('')}</div>
+  </section>`;
+}
 function vAjustes(){
   return `${header('Ajustes')}
   <section class="card"><h2>Tu mes</h2>
@@ -1002,6 +1025,7 @@ function vAjustes(){
     <div class="seg" role="group" aria-label="Tema">${[['auto','Automático'],['light','Claro'],['dark','Oscuro']].map(([v,l])=>`<button type="button" data-tema="${v}" aria-pressed="${temaActual()===v}">${l}</button>`).join('')}</div>
     <p class="hint" style="margin:0">Automático sigue el modo de tu teléfono o compu. Se guarda en cada dispositivo.</p>
   </section>
+  ${vozCard()}
   <section class="sec"><div class="sec-head"><h2>Ingresos y metas extra</h2><button class="btn small ghost" data-act="nuevo-extra">+ Agregar</button></div>
     <div class="list">${(S.extras||[]).length?[...S.extras].sort((a,b)=>a.mes.localeCompare(b.mes)).map(x=>`<button class="row" data-extra="${x.id}"><span class="main"><span class="name">${esc(x.nombre)}</span><span class="meta">${mkLabel(x.mes)}${x.metaUsd?' · meta extra '+usd(x.metaUsd).replace(',00',''):''}</span></span><span class="amt num">${x.ingreso?'+ '+ars(x.ingreso):'—'}</span></button>`).join(''):`<div class="empty">Sumá el aguinaldo o un bono en el mes que lo cobrás, con una meta de ahorro extra para ese mes.<div class="btn-row" style="justify-content:center"><button class="btn small" data-act="extra-aguinaldo" data-m="6">Aguinaldo de junio</button><button class="btn small" data-act="extra-aguinaldo" data-m="12">Aguinaldo de diciembre</button></div></div>`}</div>
   </section>
@@ -1190,6 +1214,7 @@ function act(a,el){
   if(a==='pagar-fijos')return sheetPagarFijos();
   if(a==='subir-pdf')return elegirPdf();
   if(a==='salir'){window.cloudSignOut&&window.cloudSignOut();return}
+  if(a==='copiar-voz'){const f=(VOZ[+el.dataset.i]||[])[1]||'';(navigator.clipboard?navigator.clipboard.writeText(f):Promise.reject()).then(()=>toast('Frase copiada')).catch(()=>toast('No se pudo copiar'));return}
   if(a==='exportar'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Respaldo copiado')).catch(()=>toast('No se pudo copiar'));return}
   if(a==='cargar-total')return sheetTotal(el.dataset.t,Number(el.dataset.k));
   if(a==='nuevo-pedido')return sheetCompra(null,{cat:'delivery'});
