@@ -329,6 +329,28 @@ html{background:var(--bg)}body{background:transparent}
 .sheet .btn.ghost:not(.small){background:var(--glass);color:var(--ink);box-shadow:var(--glass-shadow)}
 .slab::before{opacity:.68}
 .slab .btn,.slab .btn.ghost{background:#fff!important;color:#14122E!important}
+
+/* 3.1 · tarjetas de la home lado a lado, delivery como chip y un poco de color */
+:root{--glass:rgba(243,242,255,.66)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo:empty{display:none}
+.duo>.card{flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;gap:4px;min-height:116px;padding:14px 14px 13px;position:relative}
+.duo>.card:only-child{grid-column:1/-1}
+.duo br{display:none}
+.duo>.card>span:first-child{display:flex;flex-direction:column;gap:3px}
+.duo>.card>span[aria-hidden]{position:absolute;top:11px;right:10px;opacity:.6}
+.duo .num{font-size:21px!important;letter-spacing:-.03em}
+.duo .muted{font-size:12.5px;line-height:1.3}
+.duo .eyebrow{padding-right:18px}
+.mini-pres{background:color-mix(in srgb,var(--accent) 12%,var(--glass))}
+.mini-fijos{background:color-mix(in srgb,#14B8A6 13%,var(--glass))}
+.chipline{padding:11px 16px!important;border-radius:99px!important;background:color-mix(in srgb,#F59E0B 13%,var(--glass))}
+.chipline br{display:none}
+.chipline>span:first-child{display:flex;align-items:baseline;gap:8px;white-space:nowrap;min-width:0;overflow:hidden}
+.chipline .num{font-size:16px!important}
+.chipline .muted{font-size:13px}
+.chart{background:color-mix(in srgb,var(--accent) 6%,var(--glass))}
+.list{background:color-mix(in srgb,var(--accent) 3%,var(--glass))}
 </style>
 </head>
 <body>
@@ -345,7 +367,7 @@ html{background:var(--bg)}body{background:transparent}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const LSKEY='proximo-resumen-v1';
-const APP_VERSION='3.0.3'; // 3.0.3 cuotas que terminan este resumen · 3.0.2 botones oscuros sin borde (claros en modo oscuro) · 3.0.1 botones con más contraste, aurora más sutil, sin letra chica en ahorro · 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
+const APP_VERSION='3.1.0'; // 3.1.0 home: presupuesto y gastos lado a lado, delivery como chip, más color · 3.0.3 cuotas que terminan este resumen · 3.0.2 botones oscuros sin borde (claros en modo oscuro) · 3.0.1 botones con más contraste, aurora más sutil, sin letra chica en ahorro · 3.0.0 diseño vidrio líquido (volver: rama estable-v2.9.1) · 2.9.1 crear categoría al asignar · 2.9.0 movimientos de Mercado Pago por día · 2.8.0 saldo y transferencias de MP automáticos · 2.7.2 entran los pagos hechos con MP · 2.7.1 entran las transferencias que llegan a MP · 2.7.0 pregunta antes de sumar dos veces lo que llega de MP · 2.6.3 vuelve el título Próximo resumen · 2.6.1 íconos dibujados · 2.6.0 dinero disponible, movimientos y torta de gastos · 2.5.4 empatar de nuevo desde la tarjeta de MP · 2.5.3 categorías ordenadas por disponible · 2.5.2 empatar con las reservas · 2.5.1 saldo de MP a mano · 2.5.0 sin reservas: presupuesto, ingresos, Mercado Pago automático y saldo · 2.4.0 pagar fijos, links de acción y conector · 2.3.0 elegir modo claro u oscuro · 2.2.0 reasignar presupuesto · 2.1.6 las tarjetas siempre en gastos del mes · 2.1.5 solo el resumen que falta pagar · 2.1.3 aviso de versión a lo ancho · 2.1.2 la tarjeta no cuenta para el presupuesto · 2.1.1 aviso de gastos sin asignar · 2.1.0 presupuesto por categorías · 2.0.1 pulido (contraste, campos, toques) · 2.0.0 lavada de cara visual · 1.8.0 aguinaldo/bono y metas extra por mes · 1.7.1 '¿Y si compro?' sin aviso de tope · 1.7.0 resúmenes que llegan por mail + lector Mastercard · 1.6.0 marcar una compra como suscripción · 1.5.4 título de notas más claro · 1.5.3 notas en las tarjetas · 1.5.2 globito de nota en cada gasto · 1.5.1 aviso de versión nueva y botón recargar · 1.5.0 prompt reservas MP · 1.4.0 compara lo cargado a mano con el resumen · 1.3.0 ahorro posible del mes en dólares · 1.2.4 próximos meses incluye el resumen cerrado sin vencer · 1.2.3 aviso de vencimiento desde 2 días antes · 1.2.2 fecha de pago automática, nota al crear, tope explicado · 1.2.1 devoluciones · 1.2.0 gastos del mes (checklist mensual, notas, fecha de pago) + categorías por mes · 1.1.6 detecta la tarjeta por el número · 1.1.5 tablas en importar + sin scroll de fondo · 1.1.4 estado de conexión correcto · 1.0 Vercel+Firebase · 1.1 importar PDF · 1.1.1 botón en la home · 1.1.2 versión visible · 1.1.3 modal centrado en desktop
 const COLORS=['#2B55C9','#C2541B','#1F8A6A','#8A4FB8'];
 const uid=()=>Math.random().toString(36).slice(2,10);
 
@@ -522,8 +544,7 @@ function vInicio(){
   ${!hayCompras?`<div class="card"><div><h2>Empezá por acá</h2><p class="muted" style="margin:6px 0 0">Cargá tus gastos fijos y lo que vas pagando con la tarjeta. Cada compra en cuotas se reparte sola en los próximos resúmenes.</p></div><div class="btn-row"><button class="btn" data-act="nueva-compra">Cargar una compra</button><button class="btn ghost" data-act="ejemplo">Ver con datos de ejemplo</button></div></div>`:''}
   <button class="btn ghost" data-act="subir-pdf">Subir PDF del resumen</button>
   <section class="sec"><div class="sec-head"><h2>Próximos meses</h2><button class="btn small ghost" data-act="simular">¿Y si compro…?</button></div>${chart()}</section>
-  ${presLine()}
-  ${fijosLine()}
+  <div class="duo">${presLine()}${fijosLine()}</div>
   ${deliveryLine()}
   <section class="sec"><div class="sec-head"><h2>Qué entra en este resumen</h2><span class="muted num" style="font-size:13px">${r.porT.reduce((a,p)=>a+p.items.length,0)} cargos</span></div>${itemsList(r.porT)}</section>
   ${S.ingreso?balance():`<div class="card"><div class="hint">Cargá tu sueldo en Ajustes para ver cuánto te queda para ahorrar y tu tope de tarjeta.</div><button class="btn ghost" data-go="ajustes">Ir a Ajustes</button></div>`}
@@ -675,7 +696,7 @@ function ahorroMes(key){
 function fijosFuera(){const key=mkNow();return conceptos(key).reduce((a,f)=>a+arsMes(f,key),0)}
 function fijosLine(){
   const r=resumenMes(mkNow());if(!r.n)return '';
-  return `<button class="card" data-go="fijos" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
+  return `<button class="card mini mini-fijos" data-go="fijos" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
     <span><span class="eyebrow">Gastos de ${MESES_L[today().getMonth()]}</span><br>${r.np<r.n?`<span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(r.falta)}</span> <span class="muted">por pagar · ${r.n-r.np} de ${r.n}</span>`:`<span style="font-family:var(--f-display);font-size:20px;font-weight:700;color:var(--ok)">Todo pagado</span>`}</span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
 }
 const fechaCorta=s=>s?fmtD(parseD(s)):'';
@@ -955,8 +976,8 @@ function deliveryPor(off){
 function deliveryLine(){
   const l=deliveryPor(0);const tot=l.reduce((a,c)=>a+montoAr(c),0);
   if(!l.length&&!deliveryPor(-1).length)return '';
-  return `<button class="card" data-go="hormiga" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
-    <span><span class="eyebrow">Delivery en este resumen</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(tot)}</span> <span class="muted">· ${l.length} pedido${l.length===1?'':'s'}</span></span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
+  return `<button class="card chipline" data-go="hormiga" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
+    <span><span class="eyebrow">Delivery del resumen</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700">${ars(tot)}</span> <span class="muted">· ${l.length} pedido${l.length===1?'':'s'}</span></span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
 }
 function vHormiga(){
   const t0=S.tarjetas[0];
@@ -1284,7 +1305,7 @@ function wirePresField(root,txtInput){
 function aplicarPres(item,pf,txt){if(!pf.touched())return;const v=pf.val();if(v)item.pres=v;else delete item.pres;if(String(txt||'').trim()){if(v)S.presReglas[normN(txt)]=v;else delete S.presReglas[normN(txt)]}}
 function presLine(){
   if(!(S.pres||[]).length)return '';const pm=presMes(mkNow());if(!pm.total)return '';
-  return `<button class="card" data-go="pres" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
+  return `<button class="card mini mini-pres" data-go="pres" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer">
     <span><span class="eyebrow">Presupuesto de ${MESES_L[today().getMonth()]}</span><br><span class="num" style="font-family:var(--f-display);font-size:22px;font-weight:700;${pm.queda<0?'color:var(--bad)':''}">${ars(Math.abs(pm.queda))}</span> <span class="muted">${pm.queda<0?'pasado':'disponible'}${pm.pasadas.length?` · ${pm.pasadas.length} categoría${pm.pasadas.length===1?'':'s'} pasada${pm.pasadas.length===1?'':'s'}`:''}</span></span><span class="muted" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
 }
 function heroDinero(pm){
